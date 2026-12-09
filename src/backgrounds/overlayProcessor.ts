@@ -159,6 +159,92 @@ export function clampBoxToSlide(
   return { xIn, yIn, wIn, hIn };
 }
 
+export type BoxResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+export interface ResizeBoxOptions {
+  minW?: number;
+  minH?: number;
+  slideW?: number;
+  slideH?: number;
+  lockAspectRatio?: boolean;
+  aspectRatio?: number;
+}
+
+/**
+ * Computes anchored (xIn, yIn, wIn, hIn) coordinates when dragging any of the
+ * 8 PowerPoint-style corner or edge resize handles on the 16:9 slide canvas.
+ */
+export function computeResizedBoxRect(
+  orig: { xIn: number; yIn: number; wIn: number; hIn: number },
+  handle: BoxResizeHandle,
+  dxIn: number,
+  dyIn: number,
+  options: ResizeBoxOptions = {},
+): { xIn: number; yIn: number; wIn: number; hIn: number } {
+  const slideW = options.slideW ?? SLIDE_W_IN;
+  const slideH = options.slideH ?? SLIDE_H_IN;
+  const minW = Math.max(0.25, options.minW ?? 0.5);
+  const minH = Math.max(0.25, options.minH ?? 0.35);
+
+  const movesWest = handle === 'nw' || handle === 'w' || handle === 'sw';
+  const movesEast = handle === 'ne' || handle === 'e' || handle === 'se';
+  const movesNorth = handle === 'nw' || handle === 'n' || handle === 'ne';
+  const movesSouth = handle === 'sw' || handle === 's' || handle === 'se';
+  const isCorner = (movesWest || movesEast) && (movesNorth || movesSouth);
+
+  const leftAnchor = orig.xIn;
+  const rightAnchor = orig.xIn + orig.wIn;
+  const topAnchor = orig.yIn;
+  const bottomAnchor = orig.yIn + orig.hIn;
+
+  let left = leftAnchor;
+  let right = rightAnchor;
+  let top = topAnchor;
+  let bottom = bottomAnchor;
+
+  if (movesWest) {
+    left = Math.max(0, Math.min(rightAnchor - minW, orig.xIn + dxIn));
+  } else if (movesEast) {
+    right = Math.min(slideW, Math.max(leftAnchor + minW, rightAnchor + dxIn));
+  }
+
+  if (movesNorth) {
+    top = Math.max(0, Math.min(bottomAnchor - minH, orig.yIn + dyIn));
+  } else if (movesSouth) {
+    bottom = Math.min(slideH, Math.max(topAnchor + minH, bottomAnchor + dyIn));
+  }
+
+  let w = right - left;
+  let h = bottom - top;
+
+  const aspect = options.aspectRatio;
+  if (options.lockAspectRatio && isCorner && aspect && Number.isFinite(aspect) && aspect > 0) {
+    const maxAvailW = movesWest ? rightAnchor : slideW - leftAnchor;
+    const maxAvailH = movesNorth ? bottomAnchor : slideH - topAnchor;
+    const effectiveMinW = Math.max(minW, minH * aspect);
+    const effectiveMaxW = Math.min(maxAvailW, maxAvailH * aspect);
+
+    if (Math.abs(dxIn) >= Math.abs(dyIn * aspect)) {
+      w = Math.max(effectiveMinW, Math.min(effectiveMaxW, w));
+      h = w / aspect;
+    } else {
+      h = Math.max(minH, Math.min(maxAvailH, h));
+      w = Math.max(effectiveMinW, Math.min(effectiveMaxW, h * aspect));
+      h = w / aspect;
+    }
+
+    left = movesWest ? rightAnchor - w : leftAnchor;
+    top = movesNorth ? bottomAnchor - h : topAnchor;
+  }
+
+  return {
+    xIn: Number(Math.max(0, Math.min(slideW - minW, left)).toFixed(2)),
+    yIn: Number(Math.max(0, Math.min(slideH - minH, top)).toFixed(2)),
+    wIn: Number(Math.max(minW, Math.min(slideW, w)).toFixed(2)),
+    hIn: Number(Math.max(minH, Math.min(slideH, h)).toFixed(2)),
+  };
+}
+
 function createOverlayId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();

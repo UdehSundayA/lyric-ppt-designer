@@ -35,7 +35,11 @@ import {
   simulateColorBlindness,
   simulatePaletteColorBlindness,
 } from '@/color';
-import { buildProceduralCssBackground } from '@/backgrounds';
+import {
+  type BoxResizeHandle,
+  buildProceduralCssBackground,
+  computeResizedBoxRect,
+} from '@/backgrounds';
 import {
   getActiveOverlaysForSlide,
   resolveBackdropCardBounds,
@@ -64,10 +68,16 @@ type DragTarget =
   | {
       kind: 'overlay-resize';
       id: string;
+      name: string;
+      handle: BoxResizeHandle;
       startClientX: number;
       startClientY: number;
+      origX: number;
+      origY: number;
       origW: number;
       origH: number;
+      lockAspectRatio: boolean;
+      aspectRatio: number;
     }
   | {
       kind: 'text-move';
@@ -78,7 +88,34 @@ type DragTarget =
       origY: number;
       wIn: number;
       hIn: number;
+    }
+  | {
+      kind: 'text-resize';
+      role: 'heading' | 'lyrics' | 'cue';
+      handle: BoxResizeHandle;
+      startClientX: number;
+      startClientY: number;
+      origX: number;
+      origY: number;
+      origW: number;
+      origH: number;
     };
+
+const RESIZE_HANDLES: Array<{
+  handle: BoxResizeHandle;
+  positionClass: string;
+  cursorClass: string;
+  label: string;
+}> = [
+  { handle: 'nw', positionClass: '-top-1.5 -left-1.5 h-3.5 w-3.5 rounded-full', cursorClass: 'cursor-nwse-resize', label: 'top-left' },
+  { handle: 'n', positionClass: '-top-1.5 left-1/2 -translate-x-1/2 h-2.5 w-5 rounded-full', cursorClass: 'cursor-ns-resize', label: 'top' },
+  { handle: 'ne', positionClass: '-top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full', cursorClass: 'cursor-nesw-resize', label: 'top-right' },
+  { handle: 'e', positionClass: 'top-1/2 -right-1.5 -translate-y-1/2 h-5 w-2.5 rounded-full', cursorClass: 'cursor-ew-resize', label: 'right' },
+  { handle: 'se', positionClass: '-bottom-1.5 -right-1.5 h-3.5 w-3.5 rounded-full', cursorClass: 'cursor-nwse-resize', label: 'bottom-right' },
+  { handle: 's', positionClass: '-bottom-1.5 left-1/2 -translate-x-1/2 h-2.5 w-5 rounded-full', cursorClass: 'cursor-ns-resize', label: 'bottom' },
+  { handle: 'sw', positionClass: '-bottom-1.5 -left-1.5 h-3.5 w-3.5 rounded-full', cursorClass: 'cursor-nesw-resize', label: 'bottom-left' },
+  { handle: 'w', positionClass: 'top-1/2 -left-1.5 -translate-y-1/2 h-5 w-2.5 rounded-full', cursorClass: 'cursor-ew-resize', label: 'left' },
+];
 
 function hexWithTransparency(
   hex: HexColor,
@@ -298,6 +335,8 @@ export function SlidePreviewStage({
 
   const [previewServiceTitle, setPreviewServiceTitle] = useState(false);
   const [stageWidthPx, setStageWidthPx] = useState(640);
+  const [selectedTextRole, setSelectedTextRole] = useState<'heading' | 'lyrics' | 'cue' | null>(null);
+  const [activeDragReadout, setActiveDragReadout] = useState<string | null>(null);
   const [snapGuideX, setSnapGuideX] = useState(false);
   const [snapGuideY, setSnapGuideY] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -501,9 +540,24 @@ export function SlidePreviewStage({
         drag.hIn,
       );
       updateOverlayImage(drag.id, snapped);
+      setActiveDragReadout(`${snapped.xIn}, ${snapped.yIn} in`);
     } else if (drag.kind === 'overlay-resize') {
-      const nextW = Number(Math.max(0.5, drag.origW + dxIn).toFixed(2));
-      updateOverlayImage(drag.id, { wIn: nextW });
+      const next = computeResizedBoxRect(
+        { xIn: drag.origX, yIn: drag.origY, wIn: drag.origW, hIn: drag.origH },
+        drag.handle,
+        dxIn,
+        dyIn,
+        {
+          minW: 0.5,
+          minH: 0.35,
+          slideW: layout.slideWidthIn,
+          slideH: layout.slideHeightIn,
+          lockAspectRatio: drag.lockAspectRatio,
+          aspectRatio: drag.aspectRatio,
+        },
+      );
+      updateOverlayImage(drag.id, next);
+      setActiveDragReadout(`${drag.name} · ${next.wIn} × ${next.hIn} in`);
     } else if (drag.kind === 'text-move') {
       const snapped = applyMagneticSnap(
         drag.origX + dxIn,
@@ -518,11 +572,31 @@ export function SlidePreviewStage({
         wIn: drag.wIn,
         hIn: drag.hIn,
       });
+      setActiveDragReadout(`${drag.role} · ${snapped.xIn}, ${snapped.yIn} in`);
+    } else if (drag.kind === 'text-resize') {
+      const next = computeResizedBoxRect(
+        { xIn: drag.origX, yIn: drag.origY, wIn: drag.origW, hIn: drag.origH },
+        drag.handle,
+        dxIn,
+        dyIn,
+        {
+          minW: 1.5,
+          minH: drag.role === 'cue' ? 0.35 : 0.75,
+          slideW: layout.slideWidthIn,
+          slideH: layout.slideHeightIn,
+        },
+      );
+      updateTextPositioning(drag.role, {
+        useCustom: true,
+        ...next,
+      });
+      setActiveDragReadout(`${drag.role} · ${next.wIn} × ${next.hIn} in`);
     }
   };
 
   const handleStagePointerUp = () => {
     dragRef.current = null;
+    setActiveDragReadout(null);
     setSnapGuideX(false);
     setSnapGuideY(false);
   };
@@ -534,6 +608,8 @@ export function SlidePreviewStage({
   ) => {
     if (!moveModeEnabled) return;
     e.stopPropagation();
+    setSelectedTextRole(role);
+    selectOverlay(null);
     stageRef.current?.setPointerCapture?.(e.pointerId);
     dragRef.current = {
       kind: 'text-move',
@@ -547,6 +623,48 @@ export function SlidePreviewStage({
     };
   };
 
+  const startTextResize = (
+    e: ReactPointerEvent<HTMLElement>,
+    role: 'heading' | 'lyrics' | 'cue',
+    handle: BoxResizeHandle,
+    bounds: { x: number; y: number; w: number; h: number },
+  ) => {
+    if (!moveModeEnabled) return;
+    e.stopPropagation();
+    setSelectedTextRole(role);
+    selectOverlay(null);
+    stageRef.current?.setPointerCapture?.(e.pointerId);
+    dragRef.current = {
+      kind: 'text-resize',
+      role,
+      handle,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: bounds.x,
+      origY: bounds.y,
+      origW: bounds.w,
+      origH: bounds.h,
+    };
+  };
+
+  const renderResizeHandles = (
+    targetLabel: string,
+    onStartHandle: (e: ReactPointerEvent<HTMLElement>, handle: BoxResizeHandle) => void,
+  ) => (
+    <>
+      {RESIZE_HANDLES.map((spec) => (
+        <div
+          key={spec.handle}
+          role="button"
+          tabIndex={-1}
+          aria-label={`Resize ${targetLabel} (${spec.label})`}
+          onPointerDown={(e) => onStartHandle(e, spec.handle)}
+          className={`absolute z-30 border-2 border-slate-950 bg-amber-400 shadow-sm touch-none hover:scale-110 transition-transform ${spec.positionClass} ${spec.cursorClass}`}
+        />
+      ))}
+    </>
+  );
+
   const renderOverlayItem = (item: OverlayImageItem) => {
     const isSelected = moveModeEnabled && selectedOverlayId === item.id;
     const radius =
@@ -555,12 +673,14 @@ export function SlidePreviewStage({
         : item.frame === 'rounded'
           ? `${Math.max(6, Math.round(14 * ptScale))}px`
           : '0px';
+    const aspect = Math.max(0.1, item.naturalWidth / Math.max(1, item.naturalHeight));
 
     return (
       <div
         key={item.id}
         onPointerDown={(e) => {
           selectOverlay(item.id);
+          setSelectedTextRole(null);
           if (!moveModeEnabled) return;
           e.stopPropagation();
           stageRef.current?.setPointerCapture?.(e.pointerId);
@@ -575,7 +695,7 @@ export function SlidePreviewStage({
             hIn: item.hIn,
           };
         }}
-        className={`absolute ${
+        className={`absolute overflow-visible ${
           moveModeEnabled ? 'cursor-move touch-none pointer-events-auto' : 'pointer-events-none'
         } ${isSelected ? 'ring-2 ring-amber-400 ring-offset-1 ring-offset-slate-900' : ''}`}
         style={{
@@ -585,41 +705,47 @@ export function SlidePreviewStage({
           height: `${inToPx(item.hIn)}px`,
           opacity: item.opacityPct / 100,
           transform: item.rotationDeg ? `rotate(${item.rotationDeg}deg)` : undefined,
-          borderRadius: radius,
-          overflow: item.frame !== 'none' || item.borderEnabled ? 'hidden' : 'visible',
-          border: item.borderEnabled
-            ? `${Math.max(1, item.borderWidthPt * ptScale).toFixed(1)}px solid ${item.borderColor}`
-            : undefined,
           boxShadow: item.shadowEnabled
             ? `0 ${Math.max(2, 4 * ptScale)}px ${Math.max(4, 12 * ptScale)}px rgba(5,7,13,0.52)`
             : undefined,
         }}
       >
-        <img
-          src={item.dataUrl}
-          alt={item.name}
-          draggable={false}
-          className="h-full w-full object-fill select-none"
-        />
-        {isSelected && (
-          <div
-            role="button"
-            aria-label={`Resize ${item.name}`}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              stageRef.current?.setPointerCapture?.(e.pointerId);
-              dragRef.current = {
-                kind: 'overlay-resize',
-                id: item.id,
-                startClientX: e.clientX,
-                startClientY: e.clientY,
-                origW: item.wIn,
-                origH: item.hIn,
-              };
-            }}
-            className="absolute -bottom-1.5 -right-1.5 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-slate-950 bg-amber-400 shadow"
+        <div
+          className="h-full w-full"
+          style={{
+            borderRadius: radius,
+            overflow: item.frame !== 'none' || item.borderEnabled ? 'hidden' : 'visible',
+            border: item.borderEnabled
+              ? `${Math.max(1, item.borderWidthPt * ptScale).toFixed(1)}px solid ${item.borderColor}`
+              : undefined,
+          }}
+        >
+          <img
+            src={item.dataUrl}
+            alt={item.name}
+            draggable={false}
+            className="h-full w-full object-fill select-none"
           />
-        )}
+        </div>
+        {isSelected &&
+          renderResizeHandles(item.name, (e, handle) => {
+            e.stopPropagation();
+            stageRef.current?.setPointerCapture?.(e.pointerId);
+            dragRef.current = {
+              kind: 'overlay-resize',
+              id: item.id,
+              name: item.name,
+              handle,
+              startClientX: e.clientX,
+              startClientY: e.clientY,
+              origX: item.xIn,
+              origY: item.yIn,
+              origW: item.wIn,
+              origH: item.hIn,
+              lockAspectRatio: item.lockAspectRatio,
+              aspectRatio: aspect,
+            };
+          })}
       </div>
     );
   };
@@ -704,7 +830,7 @@ export function SlidePreviewStage({
 
       {moveModeEnabled && (
         <p className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-200">
-          Drag text boxes or inserted pictures directly on the 16:9 canvas. Drag the gold corner dot to resize a picture.
+          Drag any text box or picture to move it. Click one and drag any of the 8 corner/side handles to resize freely.
         </p>
       )}
 
@@ -767,7 +893,11 @@ export function SlidePreviewStage({
               onPointerDown={(e) => startTextDrag(e, 'heading', headingBounds)}
               className={`absolute flex flex-col justify-center ${
                 moveModeEnabled
-                  ? 'cursor-move touch-none rounded-lg border border-dashed border-amber-400/70'
+                  ? `cursor-move touch-none rounded-lg border border-dashed ${
+                      selectedTextRole === 'heading'
+                        ? 'border-amber-400 ring-1 ring-amber-400/60'
+                        : 'border-amber-400/55'
+                    }`
                   : ''
               }`}
               style={{
@@ -777,6 +907,11 @@ export function SlidePreviewStage({
                 height: `${inToPx(Math.min(5.2, headingBounds.h + 1.5))}px`,
               }}
             >
+              {moveModeEnabled &&
+                selectedTextRole === 'heading' &&
+                renderResizeHandles('Title heading box', (e, handle) =>
+                  startTextResize(e, 'heading', handle, headingBounds),
+                )}
               {service.label?.trim() && (
                 <p
                   className="font-semibold uppercase tracking-[0.2em] mb-2 w-full"
@@ -852,7 +987,11 @@ export function SlidePreviewStage({
               onPointerDown={(e) => startTextDrag(e, 'heading', headingBounds)}
               className={`absolute flex flex-col ${valignJustify(heading.textBox.valign)} ${
                 moveModeEnabled
-                  ? 'cursor-move touch-none rounded-lg border border-dashed border-amber-400/70'
+                  ? `cursor-move touch-none rounded-lg border border-dashed ${
+                      selectedTextRole === 'heading'
+                        ? 'border-amber-400 ring-1 ring-amber-400/60'
+                        : 'border-amber-400/55'
+                    }`
                   : ''
               }`}
               style={{
@@ -862,6 +1001,11 @@ export function SlidePreviewStage({
                 height: `${inToPx(headingBounds.h)}px`,
               }}
             >
+              {moveModeEnabled &&
+                selectedTextRole === 'heading' &&
+                renderResizeHandles('Heading text box', (e, handle) =>
+                  startTextResize(e, 'heading', handle, headingBounds),
+                )}
               <p
                 className="font-semibold uppercase tracking-[0.2em] mb-1 w-full"
                 style={{
@@ -927,10 +1071,14 @@ export function SlidePreviewStage({
             {slide.cueLabel && (
               <div
                 onPointerDown={(e) => startTextDrag(e, 'cue', cueBounds)}
-                className={`absolute truncate ${
+                className={`absolute ${
                   moveModeEnabled
-                    ? 'cursor-move touch-none rounded border border-dashed border-amber-300/70'
-                    : ''
+                    ? `cursor-move touch-none rounded border border-dashed ${
+                        selectedTextRole === 'cue'
+                          ? 'border-amber-300 ring-1 ring-amber-300/60'
+                          : 'border-amber-300/55'
+                      }`
+                    : 'truncate'
                 }`}
                 style={{
                   left: `${inToPx(cueBounds.x)}px`,
@@ -940,6 +1088,11 @@ export function SlidePreviewStage({
                   ...cueStyles.wrapperStyle,
                 }}
               >
+                {moveModeEnabled &&
+                  selectedTextRole === 'cue' &&
+                  renderResizeHandles('Cue label box', (e, handle) =>
+                    startTextResize(e, 'cue', handle, cueBounds),
+                  )}
                 <p
                   className="truncate m-0"
                   style={{
@@ -955,7 +1108,11 @@ export function SlidePreviewStage({
               onPointerDown={(e) => startTextDrag(e, 'lyrics', lyricBounds)}
               className={`absolute flex flex-col ${valignJustify(lyrics.textBox.valign)} ${
                 moveModeEnabled
-                  ? 'cursor-move touch-none rounded-lg border border-dashed border-amber-400/70'
+                  ? `cursor-move touch-none rounded-lg border border-dashed ${
+                      selectedTextRole === 'lyrics'
+                        ? 'border-amber-400 ring-1 ring-amber-400/60'
+                        : 'border-amber-400/55'
+                    }`
                   : ''
               }`}
               style={{
@@ -966,6 +1123,11 @@ export function SlidePreviewStage({
                 padding: `${inToPx(lyrics.textBox.marginIn.top)}px ${inToPx(lyrics.textBox.marginIn.right)}px ${inToPx(lyrics.textBox.marginIn.bottom)}px ${inToPx(lyrics.textBox.marginIn.left)}px`,
               }}
             >
+              {moveModeEnabled &&
+                selectedTextRole === 'lyrics' &&
+                renderResizeHandles('Lyrics text box', (e, handle) =>
+                  startTextResize(e, 'lyrics', handle, lyricBounds),
+                )}
               <div className="w-full" style={lyricStyles.wrapperStyle}>
                 <div
                   style={{
@@ -989,12 +1151,17 @@ export function SlidePreviewStage({
           {aboveTextOverlays.map(renderOverlayItem)}
         </div>
 
-        {/* Magnetic Center Snap Guides during Drag */}
+        {/* Magnetic Center Snap Guides & Live Dimension Badge during Drag */}
         {snapGuideX && (
           <div className="pointer-events-none absolute inset-y-0 left-1/2 z-30 w-px border-l border-dashed border-amber-400" />
         )}
         {snapGuideY && (
           <div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 h-px border-t border-dashed border-amber-400" />
+        )}
+        {activeDragReadout && (
+          <div className="pointer-events-none absolute left-2 top-2 z-30 rounded-full bg-slate-950/85 px-2.5 py-0.5 text-[10px] font-bold text-amber-300 shadow">
+            {activeDragReadout}
+          </div>
         )}
       </div>
 

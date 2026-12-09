@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { Image, Library, Palette, PencilLine, Sliders, Sparkles, X } from 'lucide-react';
 import { type DesktopInspectorTab, useAppStore } from '@/store';
 import { useCustomFonts } from '@/hooks/useCustomFonts';
+import {
+  DEFAULT_WORKSPACE_LAYOUT,
+  useWorkspaceLayout,
+} from '@/hooks/useWorkspaceLayout';
 import { TopBar } from '@/components/TopBar';
+import { ResizableSection } from '@/components/ResizableSection';
 import { SetlistPanel } from '@/components/SetlistPanel';
 import { PasteFirstEmpty } from '@/components/PasteFirstEmpty';
 import { LyricsEditorPanel } from '@/components/LyricsEditorPanel';
@@ -51,6 +56,13 @@ export default function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [quickPullOpen, setQuickPullOpen] = useState(false);
   const [quickPullVoiceMode, setQuickPullVoiceMode] = useState<VoiceListenMode | null>(null);
+
+  const {
+    layout: workspaceLayout,
+    isCustomized: isWorkspaceCustomized,
+    updateLayout: updateWorkspaceLayout,
+    resetLayout: resetWorkspaceLayout,
+  } = useWorkspaceLayout();
 
   useEffect(() => {
     void hydrate();
@@ -210,6 +222,8 @@ export default function App() {
         onOpenExport={handleOpenExport}
         onOpenBank={handleOpenBank}
         onOpenQuickPull={handleOpenQuickPull}
+        isLayoutCustomized={isWorkspaceCustomized}
+        onResetLayout={resetWorkspaceLayout}
       />
 
       {errorMessage && (
@@ -233,22 +247,87 @@ export default function App() {
 
       {/* Main Responsive Workspace: 3-panel desktop, tabbed mobile */}
       <main className="mx-auto max-w-[1600px] px-4 pt-4 pb-24 lg:pb-8">
-        {/* Desktop 3-column layout */}
-        <div className="hidden lg:grid lg:grid-cols-[290px_minmax(0,1fr)_460px] xl:grid-cols-[310px_minmax(0,1fr)_520px] lg:items-start lg:gap-5">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+        {/* Desktop Resizable 3-column layout */}
+        <div
+          style={{
+            gridTemplateColumns: `${workspaceLayout.leftWidthPx}px minmax(320px, 1fr) ${workspaceLayout.rightWidthPx}px`,
+          }}
+          className="hidden lg:grid lg:items-start lg:gap-4"
+        >
+          <ResizableSection
+            label="Setlist"
+            widthPx={workspaceLayout.leftWidthPx}
+            heightPx={workspaceLayout.leftHeightPx}
+            horizontalEdge="right"
+            corner="bottom-right"
+            allowVerticalResize
+            onResizeWidthStep={(dx) =>
+              updateWorkspaceLayout((curr) => ({ leftWidthPx: curr.leftWidthPx + dx }))
+            }
+            onResizeHeight={(h) => updateWorkspaceLayout({ leftHeightPx: h })}
+            onResetSection={() =>
+              updateWorkspaceLayout({
+                leftWidthPx: DEFAULT_WORKSPACE_LAYOUT.leftWidthPx,
+                leftHeightPx: null,
+              })
+            }
+            className="sticky top-20"
+            contentClassName={
+              workspaceLayout.leftHeightPx === null
+                ? 'max-h-[calc(100vh-6rem)] overflow-y-auto pr-1'
+                : ''
+            }
+          >
             <SetlistPanel />
-          </div>
+          </ResizableSection>
 
-          <div className="min-w-0">{renderCenterEditor()}</div>
+          <ResizableSection
+            label="Editor"
+            heightPx={workspaceLayout.centerHeightPx}
+            horizontalEdge="right"
+            corner="bottom-right"
+            allowVerticalResize
+            onResizeWidthStep={(dx) =>
+              updateWorkspaceLayout((curr) => ({ rightWidthPx: curr.rightWidthPx - dx }))
+            }
+            onResizeHeight={(h) => updateWorkspaceLayout({ centerHeightPx: h })}
+            onResetSection={() =>
+              updateWorkspaceLayout({
+                centerHeightPx: null,
+                rightWidthPx: DEFAULT_WORKSPACE_LAYOUT.rightWidthPx,
+              })
+            }
+          >
+            {renderCenterEditor()}
+          </ResizableSection>
 
-          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
+          <ResizableSection
+            label="Slide Preview"
+            widthPx={workspaceLayout.rightWidthPx}
+            heightPx={workspaceLayout.rightHeightPx}
+            horizontalEdge="left"
+            corner="bottom-left"
+            allowVerticalResize
+            onResizeWidthStep={(dx) =>
+              updateWorkspaceLayout((curr) => ({ rightWidthPx: curr.rightWidthPx - dx }))
+            }
+            onResizeHeight={(h) => updateWorkspaceLayout({ rightHeightPx: h })}
+            onResetSection={() =>
+              updateWorkspaceLayout({
+                rightWidthPx: DEFAULT_WORKSPACE_LAYOUT.rightWidthPx,
+                rightHeightPx: null,
+              })
+            }
+            className="sticky top-20 rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90"
+            contentClassName="space-y-4"
+          >
             <SlidePreviewStage
               song={activeSong}
               songIndex={resolvedSongIndex}
               slide={activeSlide}
             />
             <SlideStrip song={activeSong} selectedSlide={activeSlide} />
-          </div>
+          </ResizableSection>
         </div>
 
         {/* Mobile / Tablet Single-Pane View */}

@@ -1,13 +1,21 @@
-import { Download, Library, Mic, Moon, Presentation, Sun } from 'lucide-react';
+import { Download, Library, Mic, Moon, Presentation, RotateCcw, Sun } from 'lucide-react';
 import { useAppStore } from '@/store';
 
 export interface TopBarProps {
   onOpenExport: () => void;
   onOpenBank: () => void;
   onOpenQuickPull: (startVoice?: 'single' | 'leader') => void;
+  isLayoutCustomized?: boolean;
+  onResetLayout?: () => void;
 }
 
-export function TopBar({ onOpenExport, onOpenBank, onOpenQuickPull }: TopBarProps) {
+export function TopBar({
+  onOpenExport,
+  onOpenBank,
+  onOpenQuickPull,
+  isLayoutCustomized = false,
+  onResetLayout,
+}: TopBarProps) {
   const service = useAppStore((s) => s.service);
   const songBankCount = useAppStore((s) => s.songBank.length);
   const saveStatus = useAppStore((s) => s.saveStatus);
@@ -67,6 +75,18 @@ export function TopBar({ onOpenExport, onOpenBank, onOpenQuickPull }: TopBarProp
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {isLayoutCustomized && onResetLayout && (
+            <button
+              type="button"
+              onClick={onResetLayout}
+              title="Reset workspace section sizes to default"
+              className="hidden lg:inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300/90 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+              <span>Reset Layout</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void setUiTheme(uiTheme === 'dark' ? 'light' : 'dark')}
