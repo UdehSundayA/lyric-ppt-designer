@@ -1,12 +1,14 @@
-import { Download, Moon, Presentation, Sun } from 'lucide-react';
+import { Download, Library, Moon, Presentation, Sun } from 'lucide-react';
 import { useAppStore } from '@/store';
 
 export interface TopBarProps {
   onOpenExport: () => void;
+  onOpenBank: () => void;
 }
 
-export function TopBar({ onOpenExport }: TopBarProps) {
+export function TopBar({ onOpenExport, onOpenBank }: TopBarProps) {
   const service = useAppStore((s) => s.service);
+  const songBankCount = useAppStore((s) => s.songBank.length);
   const saveStatus = useAppStore((s) => s.saveStatus);
   const uiTheme = useAppStore((s) => s.uiTheme);
   const setUiTheme = useAppStore((s) => s.setUiTheme);
@@ -64,6 +66,18 @@ export function TopBar({ onOpenExport }: TopBarProps) {
             ) : (
               <Moon className="h-4 w-4" aria-hidden="true" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenBank}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Library className="h-4 w-4 text-indigo-500" aria-hidden="true" />
+            <span className="hidden sm:inline">Song Bank</span>
+            <span className="rounded-full bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-indigo-700 dark:text-indigo-300">
+              {songBankCount}
+            </span>
           </button>
 
           <button

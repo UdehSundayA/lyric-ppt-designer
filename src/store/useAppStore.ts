@@ -12,6 +12,10 @@ import type {
   SlideLayoutSettings,
   Song,
   SongBackgroundMode,
+  SongBankEntry,
+  SongBankImportSummary,
+  SongBankInput,
+  SongCategory,
   TextBoxRect,
   TextRoleFormatOptions,
   TextStyleId,
@@ -30,21 +34,37 @@ import {
 } from '@/backgrounds';
 import {
   buildSetlistJsonBundle,
+  buildSongBankJsonBundle,
+  bulkSaveSongBankEntries,
   deleteBackground,
   deleteService,
+  deleteSongBankEntry as removeBankEntryFromDb,
   getLastActiveService,
   getService,
   getUiTheme,
   importSetlistJsonBundle,
+  importSongBankJsonBundle,
+  isSongBankSeeded,
   listBackgrounds,
   listFonts,
   listServices,
+  listSongBank,
+  markSongBankSeeded,
+  recordSongBankUsage,
   saveBackground,
   saveFont,
   saveService,
+  saveSongBankEntry,
   setUiTheme as persistUiTheme,
   type SavedServiceSummary,
 } from '@/db';
+import {
+  createStarterSongBankEntries,
+  mergeSongBankEntries,
+  normalizeSongKey,
+  parseBulkTextImport,
+  sanitizeTags,
+} from '@/songBank';
 import { createDefaultService, createEmptySong, createId } from './defaults';
 import {
   deriveSongTitleFromLyrics,
@@ -55,6 +75,7 @@ import {
 export type MobileTab = 'songs' | 'edit' | 'preview' | 'export';
 export type DesktopInspectorTab =
   | 'lyrics'
+  | 'bank'
   | 'colors'
   | 'format'
   | 'backgrounds'
@@ -66,6 +87,7 @@ export interface AppState {
   savedServices: SavedServiceSummary[];
   backgrounds: BackgroundAsset[];
   fonts: CustomFontAsset[];
+  songBank: SongBankEntry[];
   selectedSongId: string | null;
   selectedSlideId: string | null;
   selectedOverlayId: string | null;
@@ -134,6 +156,25 @@ export interface AppState {
 
   addCustomFont: (font: CustomFontAsset) => Promise<void>;
 
+  addSongToBank: (input: SongBankInput) => Promise<SongBankEntry>;
+  updateSongBankEntry: (id: string, patch: Partial<SongBankInput>) => Promise<void>;
+  deleteSongBankEntry: (id: string) => Promise<void>;
+  toggleSongBankFavorite: (id: string) => Promise<void>;
+  saveSetlistSongToBank: (songId: string) => Promise<'added' | 'updated' | null>;
+  saveEntireSetlistToBank: () => Promise<{ added: number; updated: number }>;
+  pullSongFromBank: (
+    bankId: string,
+    options?: { selectAfterAdd?: boolean },
+  ) => Promise<Song | null>;
+  pullMultipleSongsFromBank: (bankIds: string[]) => Promise<Song[]>;
+  exportSongBankJson: () => Promise<string>;
+  importSongBankJson: (raw: unknown) => Promise<SongBankImportSummary>;
+  importSongBankFromText: (
+    rawText: string,
+    defaultCategory?: SongCategory,
+  ) => Promise<SongBankImportSummary>;
+  restoreStarterSongs: () => Promise<SongBankImportSummary>;
+
   setUiTheme: (theme: 'light' | 'dark') => Promise<void>;
   setActiveMobileTab: (tab: MobileTab) => void;
   setActiveDesktopTab: (tab: DesktopInspectorTab) => void;
@@ -172,6 +213,64 @@ function reindexSlides(slides: Slide[]): Slide[] {
   return slides.map((slide, idx) => ({ ...slide, index: idx }));
 }
 
+function toBankEntryFromSong(
+  song: Song,
+  existing: SongBankEntry | undefined,
+  now: number,
+): SongBankEntry {
+  if (existing) {
+    return {
+      ...existing,
+      title: song.title.trim() || existing.title,
+      artist: song.artist?.trim() || undefined,
+      category: song.category,
+      rawLyrics: song.rawLyrics,
+      defaultLinesPerSlide: song.linesPerSlideOverride,
+      defaultBackgroundAssetId: song.backgroundAssetId,
+      updatedAt: now,
+    };
+  }
+
+  return {
+    id: createId(),
+    title: song.title.trim() || deriveSongTitleFromLyrics(song.rawLyrics),
+    artist: song.artist?.trim() || undefined,
+    category: song.category,
+    rawLyrics: song.rawLyrics,
+    tags: [],
+    defaultLinesPerSlide: song.linesPerSlideOverride,
+    defaultBackgroundAssetId: song.backgroundAssetId,
+    favorite: false,
+    usageCount: 1,
+    lastUsedAt: now,
+    source: 'user',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function toServiceSongFromBank(
+  entry: SongBankEntry,
+  service: ServiceSetlist,
+  colorVariationIndex: number,
+): Song {
+  const baseSong = createEmptySong({
+    songBankId: entry.id,
+    title: entry.title,
+    artist: entry.artist,
+    category: entry.category,
+    rawLyrics: entry.rawLyrics,
+    linesPerSlideOverride: entry.defaultLinesPerSlide,
+    backgroundAssetId: entry.defaultBackgroundAssetId,
+    backgroundMode: entry.defaultBackgroundAssetId ? 'image' : 'auto',
+    colorVariationIndex,
+  });
+  const parsedSlides = baseSong.rawLyrics.trim()
+    ? parseSongSlides(baseSong, service)
+    : baseSong.slides;
+  return { ...baseSong, slides: parsedSlides };
+}
+
 function parseSongSlides(
   song: Song,
   service: ServiceSetlist,
@@ -200,6 +299,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   savedServices: [],
   backgrounds: [],
   fonts: [],
+  songBank: [],
   selectedSongId: null,
   selectedSlideId: null,
   selectedOverlayId: null,
@@ -213,13 +313,31 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   hydrate: async () => {
     try {
-      const [lastService, savedServices, backgrounds, fonts, savedTheme] = await Promise.all([
+      const [
+        lastService,
+        savedServices,
+        backgrounds,
+        fonts,
+        savedTheme,
+        existingBank,
+        seeded,
+      ] = await Promise.all([
         getLastActiveService(),
         listServices(),
         listBackgrounds(),
         listFonts(),
         getUiTheme(),
+        listSongBank(),
+        isSongBankSeeded(),
       ]);
+
+      let songBank = existingBank;
+      if (songBank.length === 0 && !seeded) {
+        const starters = createStarterSongBankEntries();
+        await bulkSaveSongBankEntries(starters);
+        await markSongBankSeeded();
+        songBank = await listSongBank();
+      }
 
       const activeService = lastService ?? createDefaultService();
       if (!lastService) {
@@ -234,6 +352,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         savedServices: savedServices.length > 0 ? savedServices : await listServices(),
         backgrounds,
         fonts,
+        songBank,
         selectedSongId: firstSong?.id ?? null,
         selectedSlideId: firstSlide?.id ?? null,
         uiTheme: savedTheme ?? 'dark',
@@ -1074,6 +1193,290 @@ export const useAppStore = create<AppState>((set, get) => ({
     await saveFont(font);
     const fonts = await listFonts();
     set({ fonts });
+  },
+
+  addSongToBank: async (input) => {
+    const now = Date.now();
+    const entry: SongBankEntry = {
+      id: createId(),
+      title: input.title.trim() || deriveSongTitleFromLyrics(input.rawLyrics),
+      artist: input.artist?.trim() || undefined,
+      category: input.category,
+      rawLyrics: input.rawLyrics,
+      tags: sanitizeTags(input.tags ?? []),
+      keySignature: input.keySignature?.trim() || undefined,
+      defaultLinesPerSlide: input.defaultLinesPerSlide,
+      defaultBackgroundAssetId: input.defaultBackgroundAssetId,
+      favorite: Boolean(input.favorite),
+      usageCount: 0,
+      source: input.source ?? 'user',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveSongBankEntry(entry);
+    const songBank = await listSongBank();
+    set({ songBank });
+    return entry;
+  },
+
+  updateSongBankEntry: async (id, patch) => {
+    const existing = get().songBank.find((e) => e.id === id);
+    if (!existing) return;
+    const updated: SongBankEntry = {
+      ...existing,
+      ...patch,
+      title:
+        patch.title !== undefined
+          ? patch.title.trim() || existing.title
+          : existing.title,
+      artist:
+        patch.artist !== undefined
+          ? patch.artist.trim() || undefined
+          : existing.artist,
+      keySignature:
+        patch.keySignature !== undefined
+          ? patch.keySignature.trim() || undefined
+          : existing.keySignature,
+      tags: patch.tags !== undefined ? sanitizeTags(patch.tags) : existing.tags,
+      updatedAt: Date.now(),
+    };
+    await saveSongBankEntry(updated);
+    const songBank = await listSongBank();
+    set({ songBank });
+  },
+
+  deleteSongBankEntry: async (id) => {
+    await removeBankEntryFromDb(id);
+    const songBank = await listSongBank();
+    set({ songBank });
+  },
+
+  toggleSongBankFavorite: async (id) => {
+    const existing = get().songBank.find((e) => e.id === id);
+    if (!existing) return;
+    const updated: SongBankEntry = {
+      ...existing,
+      favorite: !existing.favorite,
+      updatedAt: Date.now(),
+    };
+    await saveSongBankEntry(updated);
+    const songBank = await listSongBank();
+    set({ songBank });
+  },
+
+  saveSetlistSongToBank: async (songId) => {
+    const state = get();
+    const song = state.service.songs.find((s) => s.id === songId);
+    if (!song || !song.rawLyrics.trim()) return null;
+
+    const now = Date.now();
+    const targetKey = normalizeSongKey(song.title, song.artist);
+    const existing =
+      (song.songBankId
+        ? state.songBank.find((e) => e.id === song.songBankId)
+        : undefined) ??
+      state.songBank.find((e) => normalizeSongKey(e.title, e.artist) === targetKey);
+
+    const entry = toBankEntryFromSong(song, existing, now);
+    const resultKind: 'added' | 'updated' = existing ? 'updated' : 'added';
+    const bankId = entry.id;
+    await saveSongBankEntry(entry);
+
+    const songBank = await listSongBank();
+    set((prev) => ({
+      songBank,
+      service: {
+        ...prev.service,
+        songs: prev.service.songs.map((s) =>
+          s.id === songId ? { ...s, songBankId: bankId } : s,
+        ),
+        updatedAt: Date.now(),
+      },
+    }));
+    scheduleAutosave(get, set);
+    return resultKind;
+  },
+
+  saveEntireSetlistToBank: async () => {
+    const state = get();
+    const now = Date.now();
+    let added = 0;
+    let updated = 0;
+    const toPersist: SongBankEntry[] = [];
+    const linkedBankIds = new Map<string, string>();
+    const workingBank = [...state.songBank];
+
+    for (const song of state.service.songs) {
+      if (!song.rawLyrics.trim()) continue;
+      const targetKey = normalizeSongKey(song.title, song.artist);
+      const matchIdx = workingBank.findIndex(
+        (e) =>
+          (song.songBankId && e.id === song.songBankId) ||
+          normalizeSongKey(e.title, e.artist) === targetKey,
+      );
+
+      if (matchIdx >= 0) {
+        const nextEntry = toBankEntryFromSong(song, workingBank[matchIdx], now);
+        workingBank[matchIdx] = nextEntry;
+        toPersist.push(nextEntry);
+        linkedBankIds.set(song.id, nextEntry.id);
+        updated += 1;
+      } else {
+        const newEntry = toBankEntryFromSong(song, undefined, now);
+        workingBank.push(newEntry);
+        toPersist.push(newEntry);
+        linkedBankIds.set(song.id, newEntry.id);
+        added += 1;
+      }
+    }
+
+    if (toPersist.length > 0) {
+      await bulkSaveSongBankEntries(toPersist);
+    }
+
+    const songBank = await listSongBank();
+    set((prev) => ({
+      songBank,
+      service: {
+        ...prev.service,
+        songs: prev.service.songs.map((s) =>
+          linkedBankIds.has(s.id) ? { ...s, songBankId: linkedBankIds.get(s.id) } : s,
+        ),
+        updatedAt: Date.now(),
+      },
+    }));
+    scheduleAutosave(get, set);
+    return { added, updated };
+  },
+
+  pullSongFromBank: async (bankId, options = { selectAfterAdd: true }) => {
+    const state = get();
+    const entry = state.songBank.find((e) => e.id === bankId);
+    if (!entry) return null;
+
+    const newSong = toServiceSongFromBank(
+      entry,
+      state.service,
+      state.service.songs.length,
+    );
+
+    set((prev) => ({
+      service: {
+        ...prev.service,
+        songs: [...prev.service.songs, newSong],
+        updatedAt: Date.now(),
+      },
+      selectedSongId:
+        options.selectAfterAdd === false ? prev.selectedSongId : newSong.id,
+      selectedSlideId:
+        options.selectAfterAdd === false
+          ? prev.selectedSlideId
+          : (newSong.slides[0]?.id ?? null),
+    }));
+    scheduleAutosave(get, set);
+
+    const updatedUsage = await recordSongBankUsage(bankId);
+    if (updatedUsage) {
+      const songBank = await listSongBank();
+      set({ songBank });
+    }
+    return newSong;
+  },
+
+  pullMultipleSongsFromBank: async (bankIds) => {
+    const state = get();
+    const entryMap = new Map(state.songBank.map((e) => [e.id, e]));
+    const newSongs: Song[] = [];
+    const pulledIds: string[] = [];
+
+    for (const id of bankIds) {
+      const entry = entryMap.get(id);
+      if (!entry) continue;
+      newSongs.push(
+        toServiceSongFromBank(
+          entry,
+          state.service,
+          state.service.songs.length + newSongs.length,
+        ),
+      );
+      pulledIds.push(entry.id);
+    }
+
+    if (newSongs.length === 0) return [];
+
+    const firstPulled = newSongs[0];
+    set((prev) => ({
+      service: {
+        ...prev.service,
+        songs: [...prev.service.songs, ...newSongs],
+        updatedAt: Date.now(),
+      },
+      selectedSongId: firstPulled.id,
+      selectedSlideId: firstPulled.slides[0]?.id ?? null,
+    }));
+    scheduleAutosave(get, set);
+
+    await Promise.all(pulledIds.map((id) => recordSongBankUsage(id)));
+    const songBank = await listSongBank();
+    set({ songBank });
+    return newSongs;
+  },
+
+  exportSongBankJson: async () => {
+    const bundle = buildSongBankJsonBundle(get().songBank);
+    return JSON.stringify(bundle, null, 2);
+  },
+
+  importSongBankJson: async (raw) => {
+    const { entries, summary } = await importSongBankJsonBundle(raw);
+    set({ songBank: entries });
+    return summary;
+  },
+
+  importSongBankFromText: async (rawText, defaultCategory = 'Worship') => {
+    const parsedInputs = parseBulkTextImport(rawText, defaultCategory);
+    if (parsedInputs.length === 0) {
+      return { added: 0, updated: 0, skipped: 0 };
+    }
+    const now = Date.now();
+    const incomingEntries: SongBankEntry[] = parsedInputs.map((item, idx) => ({
+      id: createId(),
+      title: item.title,
+      artist: item.artist,
+      category: item.category,
+      rawLyrics: item.rawLyrics,
+      tags: sanitizeTags(item.tags ?? []),
+      keySignature: item.keySignature,
+      defaultLinesPerSlide: item.defaultLinesPerSlide,
+      defaultBackgroundAssetId: item.defaultBackgroundAssetId,
+      favorite: false,
+      usageCount: 0,
+      source: 'imported',
+      createdAt: now + idx,
+      updatedAt: now + idx,
+    }));
+
+    const existing = await listSongBank();
+    const { toPersist, summary } = mergeSongBankEntries(existing, incomingEntries);
+    if (toPersist.length > 0) {
+      await bulkSaveSongBankEntries(toPersist);
+    }
+    const songBank = await listSongBank();
+    set({ songBank });
+    return summary;
+  },
+
+  restoreStarterSongs: async () => {
+    const starters = createStarterSongBankEntries();
+    const existing = await listSongBank();
+    const { toPersist, summary } = mergeSongBankEntries(existing, starters);
+    if (toPersist.length > 0) {
+      await bulkSaveSongBankEntries(toPersist);
+    }
+    await markSongBankSeeded();
+    const songBank = await listSongBank();
+    set({ songBank });
+    return summary;
   },
 
   setUiTheme: async (theme) => {

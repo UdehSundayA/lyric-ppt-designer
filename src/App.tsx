@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Image, Palette, PencilLine, Sliders, Sparkles, X } from 'lucide-react';
+import { Image, Library, Palette, PencilLine, Sliders, Sparkles, X } from 'lucide-react';
 import { type DesktopInspectorTab, useAppStore } from '@/store';
 import { useCustomFonts } from '@/hooks/useCustomFonts';
 import { TopBar } from '@/components/TopBar';
 import { SetlistPanel } from '@/components/SetlistPanel';
 import { PasteFirstEmpty } from '@/components/PasteFirstEmpty';
 import { LyricsEditorPanel } from '@/components/LyricsEditorPanel';
+import { SongBankPanel } from '@/components/SongBankPanel';
 import { ColorsPanel } from '@/components/ColorsPanel';
 import { FormatPanel } from '@/components/FormatPanel';
 import { BackgroundsPanel } from '@/components/BackgroundsPanel';
@@ -21,6 +22,7 @@ const EDITOR_TABS: Array<{
   icon: typeof PencilLine;
 }> = [
   { id: 'lyrics', label: 'Lyrics', icon: PencilLine },
+  { id: 'bank', label: 'Bank', icon: Library },
   { id: 'colors', label: 'Colors', icon: Palette },
   { id: 'format', label: 'Format', icon: Sparkles },
   { id: 'backgrounds', label: 'Backgrounds', icon: Image },
@@ -95,13 +97,20 @@ export default function App() {
     }
   };
 
+  const handleOpenBank = () => {
+    setActiveDesktopTab('bank');
+    if (window.innerWidth < 1024) {
+      setActiveMobileTab('edit');
+    }
+  };
+
   const renderCenterEditor = () => (
     <div className="space-y-4">
-      {/* Sub-navigation: Lyrics | Colors | Backgrounds | Layout */}
+      {/* Sub-navigation: Lyrics | Bank | Colors | Format | Backgrounds | Layout */}
       <div
         role="tablist"
         aria-label="Editor sections"
-        className="grid grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900/90"
+        className="grid grid-cols-3 sm:grid-cols-6 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900/90"
       >
         {EDITOR_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -135,6 +144,8 @@ export default function App() {
           <PasteFirstEmpty />
         ))}
 
+      {activeDesktopTab === 'bank' && <SongBankPanel />}
+
       {activeDesktopTab === 'colors' && <ColorsPanel activeSong={activeSong} />}
 
       {activeDesktopTab === 'format' && <FormatPanel />}
@@ -162,7 +173,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      <TopBar onOpenExport={handleOpenExport} />
+      <TopBar onOpenExport={handleOpenExport} onOpenBank={handleOpenBank} />
 
       {errorMessage && (
         <div

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, Wand2 } from 'lucide-react';
+import { Library, Sparkles, Wand2 } from 'lucide-react';
 import type { SongCategory } from '@/types';
 import { useAppStore } from '@/store';
 
@@ -16,8 +16,10 @@ Way maker, miracle worker, promise keeper
 Light in the darkness, my God, that is who You are`;
 
 export function PasteFirstEmpty() {
+  const songBankCount = useAppStore((s) => s.songBank.length);
   const pasteAndCreateSong = useAppStore((s) => s.pasteAndCreateSong);
   const setActiveMobileTab = useAppStore((s) => s.setActiveMobileTab);
+  const setActiveDesktopTab = useAppStore((s) => s.setActiveDesktopTab);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<SongCategory>('Praise');
@@ -54,14 +56,25 @@ export function PasteFirstEmpty() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLoadSample}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <Wand2 className="h-4 w-4" aria-hidden="true" />
-          Try Sample Lyrics
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveDesktopTab('bank')}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+          >
+            <Library className="h-4 w-4" aria-hidden="true" />
+            Pull from Song Bank ({songBankCount})
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLoadSample}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+          >
+            <Wand2 className="h-4 w-4" aria-hidden="true" />
+            Try Sample Lyrics
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

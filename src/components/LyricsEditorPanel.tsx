@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { AlertCircle, BookmarkPlus, Check, RefreshCw } from 'lucide-react';
 import type { LinesPerSlide, Song, SongCategory } from '@/types';
 import { parseLyricsToSlides } from '@/parser';
 import { useAppStore } from '@/store';
@@ -15,7 +15,9 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
   const service = useAppStore((s) => s.service);
   const updateSong = useAppStore((s) => s.updateSong);
   const reparseSong = useAppStore((s) => s.reparseSong);
+  const saveSetlistSongToBank = useAppStore((s) => s.saveSetlistSongToBank);
 
+  const [bankFeedback, setBankFeedback] = useState<'added' | 'updated' | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const parseWarnings = useMemo(() => {
@@ -160,16 +162,41 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Quick Section Tags
           </span>
-          {hasManualEdits && (
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => reparseSong(song.id)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+              disabled={!song.rawLyrics.trim()}
+              onClick={async () => {
+                const res = await saveSetlistSongToBank(song.id);
+                if (!res) return;
+                setBankFeedback(res);
+                setTimeout(() => setBankFeedback(null), 2000);
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-indigo-400/50 bg-indigo-500/10 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-500/20 disabled:opacity-40 dark:text-indigo-300"
             >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              Re-parse from lyrics
+              {bankFeedback ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                  {bankFeedback === 'updated' ? 'Updated in Bank' : 'Saved to Bank'}
+                </>
+              ) : (
+                <>
+                  <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {song.songBankId ? 'Update in Bank' : 'Save to Bank'}
+                </>
+              )}
             </button>
-          )}
+            {hasManualEdits && (
+              <button
+                type="button"
+                onClick={() => reparseSong(song.id)}
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Re-parse from lyrics
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {QUICK_TAGS.map((tag) => (

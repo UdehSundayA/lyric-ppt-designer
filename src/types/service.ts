@@ -76,6 +76,8 @@ export interface Slide {
 
 export interface Song {
   id: string;
+  /** Optional reference to the Song Bank entry this song was pulled from or saved to. */
+  songBankId?: string;
   title: string;
   artist?: string;
   category: SongCategory;

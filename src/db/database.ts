@@ -1,5 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { BackgroundAsset, CustomFontAsset, ServiceSetlist } from '@/types';
+import type {
+  BackgroundAsset,
+  CustomFontAsset,
+  ServiceSetlist,
+  SongBankEntry,
+} from '@/types';
 
 export interface MetaRecord {
   key: string;
@@ -9,13 +14,14 @@ export interface MetaRecord {
 /**
  * Local-first IndexedDB database powered by Dexie.
  * Persists services, reusable "My backgrounds" assets, uploaded custom fonts,
- * and lightweight UI metadata so volunteers never lose work offline.
+ * offline Song Bank entries, and lightweight UI metadata so volunteers never lose work offline.
  */
 export class LyricPptDatabase extends Dexie {
   services!: EntityTable<ServiceSetlist, 'id'>;
   backgrounds!: EntityTable<BackgroundAsset, 'id'>;
   fonts!: EntityTable<CustomFontAsset, 'id'>;
   meta!: EntityTable<MetaRecord, 'key'>;
+  songBank!: EntityTable<SongBankEntry, 'id'>;
 
   constructor() {
     super('lyric-ppt-designer-db');
@@ -24,6 +30,13 @@ export class LyricPptDatabase extends Dexie {
       backgrounds: 'id, createdAt, name',
       fonts: 'id, familyName, createdAt',
       meta: 'key',
+    });
+    this.version(2).stores({
+      services: 'id, updatedAt, date, title',
+      backgrounds: 'id, createdAt, name',
+      fonts: 'id, familyName, createdAt',
+      meta: 'key',
+      songBank: 'id, title, artist, category, favorite, usageCount, updatedAt, *tags',
     });
   }
 }
