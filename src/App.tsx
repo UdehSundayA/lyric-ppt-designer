@@ -60,6 +60,10 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', uiTheme === 'dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', uiTheme === 'dark' ? '#070b14' : '#f4f6fb');
+    }
   }, [uiTheme]);
 
   const activeSongIndex = service.songs.findIndex((s) => s.id === selectedSongId);
@@ -93,21 +97,25 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSong, activeSlide?.id, selectSlide]);
 
-  // Ctrl+K / Cmd+K opens Typing + Voice Quick-Pull from anywhere
+  // Ctrl+K / Cmd+K opens Typing + Voice Quick-Pull; Escape closes open modals
   useEffect(() => {
     const onShortcut = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickPullVoiceMode(null);
         setQuickPullOpen((prev) => !prev);
-      } else if (e.key === 'Escape' && quickPullOpen) {
-        setQuickPullOpen(false);
-        setQuickPullVoiceMode(null);
+      } else if (e.key === 'Escape') {
+        if (quickPullOpen) {
+          setQuickPullOpen(false);
+          setQuickPullVoiceMode(null);
+        } else if (exportModalOpen) {
+          setExportModalOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', onShortcut);
     return () => window.removeEventListener('keydown', onShortcut);
-  }, [quickPullOpen]);
+  }, [quickPullOpen, exportModalOpen]);
 
   const handleOpenExport = () => {
     if (window.innerWidth < 1024) {
@@ -120,7 +128,7 @@ export default function App() {
   const handleOpenBank = () => {
     setActiveDesktopTab('bank');
     if (window.innerWidth < 1024) {
-      setActiveMobileTab('edit');
+      setActiveMobileTab('bank');
     }
   };
 
@@ -162,11 +170,11 @@ export default function App() {
 
       {activeDesktopTab === 'lyrics' &&
         (activeSong ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
             <LyricsEditorPanel song={activeSong} />
           </div>
         ) : (
-          <PasteFirstEmpty />
+          <PasteFirstEmpty onOpenQuickPull={() => handleOpenQuickPull()} />
         ))}
 
       {activeDesktopTab === 'bank' && <SongBankPanel />}
@@ -185,11 +193,11 @@ export default function App() {
 
   if (!hydrated) {
     return (
-      <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex items-center justify-center p-6">
-        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-center shadow dark:border-slate-800 dark:bg-slate-900">
+      <div className="studio-shell min-h-screen text-slate-900 dark:text-slate-100 flex items-center justify-center p-6">
+        <div className="animate-fade-slide-up rounded-2xl border border-slate-200 bg-white/95 px-6 py-5 text-center shadow-lg dark:border-slate-800 dark:bg-slate-900">
           <p className="text-sm font-bold">Loading Lyric PPT Designer…</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Restoring your last youth service and backgrounds from offline storage.
+            Restoring your last youth service, Song Bank, and backgrounds from offline storage.
           </p>
         </div>
       </div>
@@ -197,7 +205,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div className="studio-shell min-h-screen text-slate-900 transition-colors dark:text-slate-100">
       <TopBar
         onOpenExport={handleOpenExport}
         onOpenBank={handleOpenBank}
@@ -233,7 +241,7 @@ export default function App() {
 
           <div className="min-w-0">{renderCenterEditor()}</div>
 
-          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
             <SlidePreviewStage
               song={activeSong}
               songIndex={resolvedSongIndex}
@@ -249,10 +257,12 @@ export default function App() {
             <SetlistPanel onSongChosen={() => setActiveMobileTab('edit')} />
           )}
 
+          {activeMobileTab === 'bank' && <SongBankPanel />}
+
           {activeMobileTab === 'edit' && renderCenterEditor()}
 
           {activeMobileTab === 'preview' && (
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+            <div className="space-y-4 rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
               <SlidePreviewStage
                 song={activeSong}
                 songIndex={resolvedSongIndex}
@@ -280,7 +290,7 @@ export default function App() {
           }}
           className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-4 pt-14 backdrop-blur-sm sm:pt-20"
         >
-          <div className="w-full max-w-2xl">
+          <div className="animate-fade-slide-up w-full max-w-2xl">
             <QuickPullBar
               variant="modal"
               autoFocus
@@ -300,9 +310,14 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Export PowerPoint"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setExportModalOpen(false);
+            }
+          }}
           className="fixed inset-0 z-50 hidden lg:flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
         >
-          <div className="w-full max-w-lg">
+          <div className="animate-fade-slide-up w-full max-w-lg">
             <ExportPanel onClose={() => setExportModalOpen(false)} />
           </div>
         </div>

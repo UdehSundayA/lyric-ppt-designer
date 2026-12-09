@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Library, Sparkles, Wand2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Library, Mic, Sparkles, Wand2 } from 'lucide-react';
 import type { SongCategory } from '@/types';
+import { estimateSlideCount } from '@/songBank';
 import { useAppStore } from '@/store';
 
 const CATEGORIES: SongCategory[] = ['Praise', 'Worship', 'Special Song'];
@@ -15,7 +16,12 @@ I worship You, I worship You
 Way maker, miracle worker, promise keeper
 Light in the darkness, my God, that is who You are`;
 
-export function PasteFirstEmpty() {
+export interface PasteFirstEmptyProps {
+  onOpenQuickPull?: () => void;
+}
+
+export function PasteFirstEmpty({ onOpenQuickPull }: PasteFirstEmptyProps) {
+  const service = useAppStore((s) => s.service);
   const songBankCount = useAppStore((s) => s.songBank.length);
   const pasteAndCreateSong = useAppStore((s) => s.pasteAndCreateSong);
   const setActiveMobileTab = useAppStore((s) => s.setActiveMobileTab);
@@ -24,6 +30,14 @@ export function PasteFirstEmpty() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<SongCategory>('Praise');
   const [rawLyrics, setRawLyrics] = useState('');
+
+  const estimatedSlides = useMemo(
+    () =>
+      rawLyrics.trim()
+        ? estimateSlideCount(rawLyrics, service.defaultLinesPerSlide)
+        : 0,
+    [rawLyrics, service.defaultLinesPerSlide],
+  );
 
   const handleCreate = () => {
     if (!rawLyrics.trim()) return;
@@ -40,8 +54,15 @@ export function PasteFirstEmpty() {
     setRawLyrics(SAMPLE_LYRICS);
   };
 
+  const handleOpenBank = () => {
+    setActiveDesktopTab('bank');
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setActiveMobileTab('bank');
+    }
+  };
+
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900/90">
+    <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-sm space-y-4 dark:border-slate-800 dark:bg-slate-900/90">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
@@ -57,9 +78,20 @@ export function PasteFirstEmpty() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onOpenQuickPull && (
+            <button
+              type="button"
+              onClick={onOpenQuickPull}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+              Voice / Type Pull
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => setActiveDesktopTab('bank')}
+            onClick={handleOpenBank}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
           >
             <Library className="h-4 w-4" aria-hidden="true" />
@@ -119,12 +151,19 @@ export function PasteFirstEmpty() {
       </div>
 
       <div>
-        <label
-          htmlFor="paste-first-lyrics"
-          className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
-        >
-          Lyrics (use blank lines between stanzas; tags like [Verse 1], Chorus, Bridge become cue labels)
-        </label>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <label
+            htmlFor="paste-first-lyrics"
+            className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+          >
+            Lyrics (blank lines split slides; tags like [Verse 1], Chorus become cues)
+          </label>
+          {estimatedSlides > 0 && (
+            <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              ~{estimatedSlides} slides ready
+            </span>
+          )}
+        </div>
         <textarea
           id="paste-first-lyrics"
           rows={9}
@@ -141,7 +180,9 @@ export function PasteFirstEmpty() {
         onClick={handleCreate}
         className="w-full min-h-[48px] rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-45"
       >
-        Create Styled Slides
+        {estimatedSlides > 0
+          ? `Create ${estimatedSlides} Styled Slides`
+          : 'Create Styled Slides'}
       </button>
     </div>
   );

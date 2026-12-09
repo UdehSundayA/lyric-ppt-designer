@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -70,6 +70,12 @@ export function ColorsPanel({ activeSong }: ColorsPanelProps) {
   const [manualAccent, setManualAccent] = useState<HexColor>(
     activeSong?.customAccentHex ?? service.masterPalette.palette.accent.hex,
   );
+
+  useEffect(() => {
+    setManualAccent(
+      activeSong?.customAccentHex ?? service.masterPalette.palette.accent.hex,
+    );
+  }, [activeSong?.id, activeSong?.customAccentHex, service.masterPalette.palette.accent.hex]);
 
   const { masterPalette } = service;
   const activeHue = masterPalette.palette.dominant.oklch.h ?? 255;

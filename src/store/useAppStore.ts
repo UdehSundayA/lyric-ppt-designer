@@ -74,7 +74,7 @@ import {
   recalculateSlidesAutoFit,
 } from '@/parser';
 
-export type MobileTab = 'songs' | 'edit' | 'preview' | 'export';
+export type MobileTab = 'songs' | 'bank' | 'edit' | 'preview' | 'export';
 export type DesktopInspectorTab =
   | 'lyrics'
   | 'bank'
@@ -114,12 +114,14 @@ export interface AppState {
   ) => Song;
   reparseSong: (songId: string) => void;
   updateSong: (songId: string, patch: Partial<Song>) => void;
+  duplicateSong: (songId: string) => Song | null;
   removeSong: (songId: string) => void;
   reorderSongs: (fromIndex: number, toIndex: number) => void;
   selectSong: (songId: string | null) => void;
   selectSlide: (slideId: string | null) => void;
 
   updateSlide: (songId: string, slideId: string, patch: Partial<Slide>) => void;
+  duplicateSlide: (songId: string, slideId: string) => void;
   splitSlide: (songId: string, slideId: string, splitAtLineIndex?: number) => void;
   mergeSlideWithNext: (songId: string, slideId: string) => void;
   deleteSlide: (songId: string, slideId: string) => void;
@@ -547,6 +549,43 @@ export const useAppStore = create<AppState>((set, get) => ({
     scheduleAutosave(get, set);
   },
 
+  duplicateSong: (songId) => {
+    const state = get();
+    const idx = state.service.songs.findIndex((s) => s.id === songId);
+    if (idx === -1) return null;
+    const src = state.service.songs[idx];
+    const newSongId = createId();
+    const now = Date.now();
+    const cloned: Song = {
+      ...src,
+      id: newSongId,
+      title: src.title.endsWith('(Reprise)') ? src.title : `${src.title} (Reprise)`,
+      slides: src.slides.map((sl, slideIdx) => ({
+        ...sl,
+        id: createId(),
+        songId: newSongId,
+        index: slideIdx,
+        lines: [...sl.lines],
+      })),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const nextSongs = [...state.service.songs];
+    nextSongs.splice(idx + 1, 0, cloned);
+    const reindexed = nextSongs.map((s, i) => ({ ...s, colorVariationIndex: i }));
+    set({
+      service: {
+        ...state.service,
+        songs: reindexed,
+        updatedAt: now,
+      },
+      selectedSongId: cloned.id,
+      selectedSlideId: cloned.slides[0]?.id ?? null,
+    });
+    scheduleAutosave(get, set);
+    return cloned;
+  },
+
   removeSong: (songId) => {
     set((state) => {
       const remaining = state.service.songs
@@ -628,6 +667,43 @@ export const useAppStore = create<AppState>((set, get) => ({
         updatedAt: Date.now(),
       },
     }));
+    scheduleAutosave(get, set);
+  },
+
+  duplicateSlide: (songId, slideId) => {
+    set((state) => {
+      let nextSelectedSlide = state.selectedSlideId;
+      const songs = state.service.songs.map((song) => {
+        if (song.id !== songId) return song;
+        const idx = song.slides.findIndex((sl) => sl.id === slideId);
+        if (idx === -1) return song;
+        const src = song.slides[idx];
+        const copy: Slide = {
+          ...src,
+          id: createId(),
+          lines: [...src.lines],
+          isManuallyEdited: true,
+        };
+        const nextSlides = [...song.slides];
+        nextSlides.splice(idx + 1, 0, copy);
+        if (state.selectedSongId === songId) {
+          nextSelectedSlide = copy.id;
+        }
+        return {
+          ...song,
+          slides: reindexSlides(nextSlides),
+          updatedAt: Date.now(),
+        };
+      });
+      return {
+        service: {
+          ...state.service,
+          songs,
+          updatedAt: Date.now(),
+        },
+        selectedSlideId: nextSelectedSlide,
+      };
+    });
     scheduleAutosave(get, set);
   },
 

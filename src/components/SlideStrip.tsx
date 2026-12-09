@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
   Combine,
+  Copy,
   Pencil,
   Scissors,
   Trash2,
   X,
 } from 'lucide-react';
-import type { Slide, Song } from '@/types';
+import type { BackgroundAsset, Slide, Song } from '@/types';
+import { buildProceduralCssBackground } from '@/backgrounds';
+import { resolveSongVisual } from '@/pptx';
 import { useAppStore } from '@/store';
 
 export interface SlideStripProps {
@@ -19,8 +22,11 @@ export interface SlideStripProps {
 }
 
 export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
+  const service = useAppStore((s) => s.service);
+  const backgrounds = useAppStore((s) => s.backgrounds);
   const selectSlide = useAppStore((s) => s.selectSlide);
   const updateSlide = useAppStore((s) => s.updateSlide);
+  const duplicateSlide = useAppStore((s) => s.duplicateSlide);
   const splitSlide = useAppStore((s) => s.splitSlide);
   const mergeSlideWithNext = useAppStore((s) => s.mergeSlideWithNext);
   const deleteSlide = useAppStore((s) => s.deleteSlide);
@@ -29,10 +35,53 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
   const [editingSlideId, setEditingSlideId] = useState<string | null>(null);
   const [draftCue, setDraftCue] = useState('');
   const [draftText, setDraftText] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
     setEditingSlideId(null);
+    setConfirmDeleteId(null);
   }, [song?.id, selectedSlide?.id]);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const timer = setTimeout(() => setConfirmDeleteId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmDeleteId]);
+
+  useEffect(() => {
+    if (!selectedSlide?.id) return;
+    const target = optionRefs.current[selectedSlide.id];
+    target?.scrollIntoView?.({
+      behavior: 'smooth',
+      inline: 'nearest',
+      block: 'nearest',
+    });
+  }, [selectedSlide?.id]);
+
+  const backgroundsById = useMemo(() => {
+    const map: Record<string, BackgroundAsset> = {};
+    for (const bg of backgrounds) {
+      map[bg.id] = bg;
+    }
+    return map;
+  }, [backgrounds]);
+
+  const songVisual = useMemo(() => {
+    if (!song) return null;
+    const idx = Math.max(
+      0,
+      service.songs.findIndex((s) => s.id === song.id),
+    );
+    return resolveSongVisual({
+      song,
+      songIndex: idx,
+      service,
+      backgroundsById,
+      skipRasterize: true,
+    });
+  }, [song, service, backgroundsById]);
 
   if (!song) {
     return (
@@ -58,10 +107,15 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
       ? song.slides[selectedIndex + 1]
       : null;
 
-  const canSplit =
-    Boolean(selectedSlide && selectedSlide.type === 'lyric' && selectedSlide.lines.length >= 2);
-  const canMerge =
-    Boolean(selectedSlide && nextSlide && selectedSlide.type === 'lyric' && nextSlide.type === 'lyric');
+  const canSplit = Boolean(
+    selectedSlide && selectedSlide.type === 'lyric' && selectedSlide.lines.length >= 2,
+  );
+  const canMerge = Boolean(
+    selectedSlide &&
+      nextSlide &&
+      selectedSlide.type === 'lyric' &&
+      nextSlide.type === 'lyric',
+  );
   const canMoveLeft = selectedIndex > 0;
   const canMoveRight = selectedIndex >= 0 && selectedIndex < song.slides.length - 1;
 
@@ -84,6 +138,12 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
     setEditingSlideId(null);
   };
 
+  const cardBackgroundCss = songVisual
+    ? songVisual.backgroundAsset
+      ? undefined
+      : buildProceduralCssBackground(songVisual.effectivePalette, songVisual.variation.pattern)
+    : undefined;
+
   return (
     <div className="space-y-3">
       {/* Slide Action Toolbar */}
@@ -98,10 +158,21 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               type="button"
               onClick={() => openInlineEdit(selectedSlide)}
               aria-label="Edit selected slide text"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Edit</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => duplicateSlide(song.id, selectedSlide.id)}
+              aria-label="Duplicate selected slide"
+              title="Duplicate slide right after current"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden xl:inline">Copy</span>
             </button>
 
             <button
@@ -110,7 +181,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               onClick={() => splitSlide(song.id, selectedSlide.id)}
               aria-label="Split slide into two"
               title="Split multi-line slide into two"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Split</span>
@@ -122,7 +193,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               onClick={() => mergeSlideWithNext(song.id, selectedSlide.id)}
               aria-label="Merge with next slide"
               title="Merge with next lyric slide"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Combine className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Merge</span>
@@ -133,7 +204,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               disabled={!canMoveLeft}
               onClick={() => reorderSlides(song.id, selectedIndex, selectedIndex - 1)}
               aria-label="Move slide left"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] min-w-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -143,18 +214,34 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               disabled={!canMoveRight}
               onClick={() => reorderSlides(song.id, selectedIndex, selectedIndex + 1)}
               aria-label="Move slide right"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="inline-flex min-h-[40px] min-w-[38px] items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
             <button
               type="button"
-              onClick={() => deleteSlide(song.id, selectedSlide.id)}
-              aria-label="Delete selected slide"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+              onClick={() => {
+                if (confirmDeleteId === selectedSlide.id) {
+                  deleteSlide(song.id, selectedSlide.id);
+                  setConfirmDeleteId(null);
+                } else {
+                  setConfirmDeleteId(selectedSlide.id);
+                }
+              }}
+              aria-label={
+                confirmDeleteId === selectedSlide.id
+                  ? 'Confirm delete selected slide'
+                  : 'Delete selected slide'
+              }
+              className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold transition ${
+                confirmDeleteId === selectedSlide.id
+                  ? 'border-rose-600 bg-rose-600 text-white'
+                  : 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20'
+              }`}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {confirmDeleteId === selectedSlide.id && <span>Delete?</span>}
             </button>
           </div>
         )}
@@ -162,7 +249,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
 
       {/* Inline Slide Editor Drawer */}
       {editingSlideId && (
-        <div className="rounded-xl border border-indigo-400/50 bg-indigo-50/70 p-3 space-y-2.5 dark:bg-indigo-950/30 dark:border-indigo-500/40">
+        <div className="animate-fade-slide-up rounded-xl border border-indigo-400/50 bg-indigo-50/70 p-3 space-y-2.5 dark:bg-indigo-950/30 dark:border-indigo-500/40">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-200">
               Edit Slide Content
@@ -208,7 +295,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
         </div>
       )}
 
-      {/* Horizontal Thumbnail Strip */}
+      {/* Horizontal Styled Thumbnail Strip */}
       <div
         role="listbox"
         aria-label="Song slides strip"
@@ -216,26 +303,65 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
       >
         {song.slides.map((slide, idx) => {
           const isSelected = selectedSlide?.id === slide.id;
+          const isHeading = slide.type === 'song-heading';
+          const textColor = songVisual
+            ? isHeading
+              ? songVisual.textColors.headingHex
+              : songVisual.textColors.lyricHex
+            : '#f8fafc';
+          const cueColor = songVisual?.textColors.cueHex ?? '#fbbf24';
+
           return (
             <button
               key={slide.id}
+              ref={(el) => {
+                optionRefs.current[slide.id] = el;
+              }}
               type="button"
               role="option"
               aria-selected={isSelected}
               onClick={() => selectSlide(slide.id)}
-              className={`group relative flex-shrink-0 w-36 aspect-video rounded-xl border p-2 text-left transition flex flex-col justify-between ${
+              style={{
+                background:
+                  cardBackgroundCss ??
+                  songVisual?.effectivePalette.darkest.hex ??
+                  '#0f172a',
+              }}
+              className={`group relative flex-shrink-0 w-36 aspect-video overflow-hidden rounded-xl border p-2 text-left transition flex flex-col justify-between ${
                 isSelected
-                  ? 'border-indigo-500 bg-indigo-950/90 text-white ring-2 ring-indigo-500/40'
-                  : 'border-slate-300 bg-slate-900 text-slate-200 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'
+                  ? 'border-indigo-400 ring-2 ring-indigo-500/60 shadow-md'
+                  : 'border-slate-300/80 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'
               }`}
             >
-              <div className="flex items-center justify-between gap-1">
-                <span className="rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">
-                  {slide.type === 'song-heading'
+              {songVisual?.backgroundAsset && (
+                <img
+                  src={songVisual.backgroundAsset.thumbnailDataUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  backgroundColor:
+                    songVisual?.readability.overlayColorHex ?? '#05070d',
+                  opacity:
+                    songVisual?.readability.recommendedOverlayOpacity ?? 0.45,
+                }}
+              />
+
+              <div className="relative z-10 flex items-center justify-between gap-1">
+                <span
+                  className="rounded bg-black/35 px-1.5 py-0.5 text-[10px] font-bold backdrop-blur-xs"
+                  style={{ color: cueColor }}
+                >
+                  {isHeading
                     ? 'TITLE'
                     : slide.cueLabel || `Slide ${idx + 1}`}
                 </span>
-                <span className="flex items-center gap-1 text-[10px] text-slate-300">
+                <span className="flex items-center gap-1 rounded bg-black/35 px-1 text-[10px] font-semibold text-white/90">
                   {slide.autoFitWarning && (
                     <AlertTriangle
                       className="h-3 w-3 text-amber-400"
@@ -245,7 +371,11 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
                   #{idx + 1}
                 </span>
               </div>
-              <p className="line-clamp-2 text-[11px] font-medium leading-tight text-slate-100">
+
+              <p
+                className="relative z-10 line-clamp-2 text-[11px] font-semibold leading-tight drop-shadow-xs"
+                style={{ color: textColor }}
+              >
                 {slide.lines.join(' / ')}
               </p>
             </button>

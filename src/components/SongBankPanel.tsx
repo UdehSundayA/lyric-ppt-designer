@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -97,6 +97,13 @@ export function SongBankPanel() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [recentPulledId, setRecentPulledId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmDeleteId) return;
+    const timer = setTimeout(() => setConfirmDeleteId(null), 3000);
+    return () => clearTimeout(timer);
+  }, [confirmDeleteId]);
 
   const [showForm, setShowForm] = useState(false);
   const [draft, setDraft] = useState<BankFormDraft>(EMPTY_DRAFT);
@@ -959,11 +966,27 @@ export function SongBankPanel() {
 
                     <button
                       type="button"
-                      onClick={() => void deleteSongBankEntry(entry.id)}
-                      aria-label={`Delete ${entry.title}`}
-                      className="inline-flex min-h-[40px] min-w-[38px] items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/15"
+                      onClick={() => {
+                        if (confirmDeleteId === entry.id) {
+                          void deleteSongBankEntry(entry.id);
+                          setConfirmDeleteId(null);
+                        } else {
+                          setConfirmDeleteId(entry.id);
+                        }
+                      }}
+                      aria-label={
+                        confirmDeleteId === entry.id
+                          ? `Confirm delete ${entry.title}`
+                          : `Delete ${entry.title}`
+                      }
+                      className={`inline-flex min-h-[40px] min-w-[38px] items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold transition ${
+                        confirmDeleteId === entry.id
+                          ? 'bg-rose-600 text-white'
+                          : 'text-rose-500 hover:bg-rose-500/15'
+                      }`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      {confirmDeleteId === entry.id && <span>Delete?</span>}
                     </button>
                   </div>
                 </div>
