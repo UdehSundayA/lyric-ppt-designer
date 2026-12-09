@@ -7,6 +7,7 @@ import {
   useWorkspaceLayout,
 } from '@/hooks/useWorkspaceLayout';
 import { TopBar } from '@/components/TopBar';
+import { HoverHelpTooltip } from '@/components/HoverHelpTooltip';
 import { ResizableSection } from '@/components/ResizableSection';
 import { SetlistPanel } from '@/components/SetlistPanel';
 import { PasteFirstEmpty } from '@/components/PasteFirstEmpty';
@@ -23,17 +24,59 @@ import { SlideStrip } from '@/components/SlideStrip';
 import { ExportPanel } from '@/components/ExportPanel';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 
+const HOVER_HELP_STORAGE_KEY = 'lpd-hover-help-enabled';
+
+function readInitialHoverHelp(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(HOVER_HELP_STORAGE_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 const EDITOR_TABS: Array<{
   id: DesktopInspectorTab;
   label: string;
+  help: string;
   icon: typeof PencilLine;
 }> = [
-  { id: 'lyrics', label: 'Lyrics', icon: PencilLine },
-  { id: 'bank', label: 'Bank', icon: Library },
-  { id: 'colors', label: 'Colors', icon: Palette },
-  { id: 'format', label: 'Format', icon: Sparkles },
-  { id: 'backgrounds', label: 'Backgrounds', icon: Image },
-  { id: 'layout', label: 'Layout', icon: Sliders },
+  {
+    id: 'lyrics',
+    label: 'Lyrics',
+    help: 'Edit song title, artist, mood category, and slide lyrics with instant splitting.',
+    icon: PencilLine,
+  },
+  {
+    id: 'bank',
+    label: 'Bank',
+    help: 'Search, manage, and pull stored English, Nigerian, and African songs into slides.',
+    icon: Library,
+  },
+  {
+    id: 'colors',
+    label: 'Colors',
+    help: 'Design OKLCH color harmonies, check projector contrast, and test color-blind safety.',
+    icon: Palette,
+  },
+  {
+    id: 'format',
+    label: 'Format',
+    help: 'Customize PowerPoint-style Shape Options (backdrop cards, blurs) and Text effects.',
+    icon: Sparkles,
+  },
+  {
+    id: 'backgrounds',
+    label: 'Backgrounds',
+    help: 'Upload widescreen background photos or insert foreground logos/pictures on top.',
+    icon: Image,
+  },
+  {
+    id: 'layout',
+    label: 'Layout',
+    help: 'Choose fonts, slide text sizes, lines per slide, margins, and box positions.',
+    icon: Sliders,
+  },
 ];
 
 export default function App() {
@@ -56,6 +99,19 @@ export default function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [quickPullOpen, setQuickPullOpen] = useState(false);
   const [quickPullVoiceMode, setQuickPullVoiceMode] = useState<VoiceListenMode | null>(null);
+  const [hoverHelpEnabled, setHoverHelpEnabled] = useState<boolean>(() => readInitialHoverHelp());
+
+  const toggleHoverHelp = () => {
+    setHoverHelpEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(HOVER_HELP_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
 
   const {
     layout: workspaceLayout,
@@ -166,6 +222,8 @@ export default function App() {
               type="button"
               role="tab"
               aria-selected={active}
+              data-help-title={`${tab.label} Section`}
+              data-help={tab.help}
               onClick={() => setActiveDesktopTab(tab.id)}
               className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition ${
                 active
@@ -224,7 +282,11 @@ export default function App() {
         onOpenQuickPull={handleOpenQuickPull}
         isLayoutCustomized={isWorkspaceCustomized}
         onResetLayout={resetWorkspaceLayout}
+        hoverHelpEnabled={hoverHelpEnabled}
+        onToggleHoverHelp={toggleHoverHelp}
       />
+
+      <HoverHelpTooltip enabled={hoverHelpEnabled} />
 
       {errorMessage && (
         <div

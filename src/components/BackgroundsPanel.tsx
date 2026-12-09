@@ -135,6 +135,7 @@ export function BackgroundsPanel({
         <button
           type="button"
           onClick={() => setSubMode('background')}
+          data-help="Choose generated harmony art, a single photo, or a rotating service pool for the full-bleed background."
           className={`min-h-[42px] rounded-xl text-xs font-bold transition ${
             subMode === 'background'
               ? 'bg-indigo-600 text-white shadow-sm'
@@ -146,6 +147,7 @@ export function BackgroundsPanel({
         <button
           type="button"
           onClick={() => setSubMode('pictures')}
+          data-help="Insert transparent church logos, speaker photos, or badges on top of the slide background."
           className={`min-h-[42px] rounded-xl text-xs font-bold transition ${
             subMode === 'pictures'
               ? 'bg-indigo-600 text-white shadow-sm'
@@ -249,6 +251,7 @@ export function BackgroundsPanel({
             type="button"
             disabled={isProcessing}
             onClick={() => galleryInputRef.current?.click()}
+            data-help="Upload JPG, PNG, or WebP background images (auto-cropped 16:9 and saved offline)."
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             <ImagePlus className="h-4 w-4" aria-hidden="true" />

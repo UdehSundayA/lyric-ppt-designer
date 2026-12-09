@@ -327,6 +327,7 @@ export function SongBankPanel() {
             <button
               type="button"
               onClick={() => setShowToolsDrawer((v) => !v)}
+              data-help="Export Song Bank JSON, import team song bundles, paste multiple songs at once, or restore starters."
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <Upload className="h-4 w-4" aria-hidden="true" />
@@ -335,6 +336,7 @@ export function SongBankPanel() {
             <button
               type="button"
               onClick={openCreateForm}
+              data-help="Save a new song into your offline Song Bank with title, key, language, and tags."
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-500"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -923,6 +925,7 @@ export function SongBankPanel() {
                     <button
                       type="button"
                       onClick={() => void handlePullSingle(entry)}
+                      data-help="Add this song to your active setlist and generate styled 16:9 slides right away."
                       className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-bold transition ${
                         justPulled
                           ? 'bg-emerald-600 text-white'

@@ -103,7 +103,11 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
       {/* Category + Lines Per Slide Override */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <span
+            data-help-title="Mood Category"
+            data-help="Tailors slide colors for Praise (warm vibrant), Worship (calm deep), or Special Song."
+            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+          >
             Song Category
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -125,7 +129,11 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
         </div>
 
         <div>
-          <span className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <span
+            data-help-title="Lines per Slide"
+            data-help="Choose 2 or 3 lyric lines per slide for this song without splitting any line mid-way."
+            className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1"
+          >
             Lines per Slide (this song)
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -166,6 +174,7 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
             <button
               type="button"
               disabled={!song.rawLyrics.trim()}
+              data-help="Store or update this song inside your offline Song Bank for future services."
               onClick={async () => {
                 const res = await saveSetlistSongToBank(song.id);
                 if (!res) return;
@@ -190,6 +199,7 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
               <button
                 type="button"
                 onClick={() => reparseSong(song.id)}
+                data-help="Rebuild all slides freshly from the lyrics box (overwrites manual split/merge edits)."
                 className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -226,6 +236,7 @@ export function LyricsEditorPanel({ song }: LyricsEditorPanelProps) {
           rows={12}
           value={song.rawLyrics}
           onChange={(e) => updateSong(song.id, { rawLyrics: e.target.value })}
+          data-help="Paste or edit lyrics here. Blank lines start a new slide; [Verse]/[Chorus] become small cue labels."
           placeholder="Paste song lyrics here. Separate slides with blank lines."
           className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />

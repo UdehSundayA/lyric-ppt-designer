@@ -197,7 +197,11 @@ export function ColorsPanel({ activeSong }: ColorsPanelProps) {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3
+              data-help-title="Service Master Palette"
+              data-help="Generated in perceptually uniform OKLCH space so consecutive songs smoothly harmonize."
+              className="text-sm font-bold text-slate-900 dark:text-white"
+            >
               Service Master Palette (OKLCH)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -208,6 +212,7 @@ export function ColorsPanel({ activeSong }: ColorsPanelProps) {
             type="button"
             onClick={toggleProjectorMode}
             aria-pressed={masterPalette.projectorMode}
+            data-help="Raises text contrast and softens overly bright hues so lyrics never wash out on projectors."
             className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition ${
               masterPalette.projectorMode
                 ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
@@ -290,7 +295,11 @@ export function ColorsPanel({ activeSong }: ColorsPanelProps) {
       </div>
 
       {/* Harmony Wheel + Scheme Selector */}
-      <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-[auto_1fr] dark:border-slate-800 dark:bg-slate-900/90">
+      <div
+        data-help-title="Color Harmony Wheel"
+        data-help="Pick a base hue and harmony rule (analogous, complementary, triadic) to derive all 5 slide colors."
+        className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-[auto_1fr] dark:border-slate-800 dark:bg-slate-900/90"
+      >
         <HarmonyWheel
           baseHue={activeHue}
           scheme={masterPalette.scheme}
@@ -477,6 +486,7 @@ export function ColorsPanel({ activeSong }: ColorsPanelProps) {
           <button
             type="button"
             onClick={handleSurpriseMe}
+            data-help="Randomly pick a curated, high-contrast youth service color theme."
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-500"
           >
             <Dices className="h-4 w-4" aria-hidden="true" />

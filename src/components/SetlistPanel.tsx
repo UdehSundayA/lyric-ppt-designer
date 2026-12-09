@@ -69,12 +69,17 @@ export function SetlistPanel({ onSongChosen }: SetlistPanelProps) {
       {/* Service Metadata Card */}
       <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-4 space-y-3 shadow-sm dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <h2
+            data-help-title="Service Details"
+            data-help="Set your service name, date, and Youth label for the opening Title Slide and filename."
+            className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+          >
             Service Details
           </h2>
           <button
             type="button"
             onClick={() => setShowSavedList((v) => !v)}
+            data-help="Open previously saved services stored offline on this device or start a new one."
             className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-300 px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
@@ -219,6 +224,7 @@ export function SetlistPanel({ onSongChosen }: SetlistPanelProps) {
             <button
               type="button"
               onClick={handleOpenBank}
+              data-help="Browse saved English, Nigerian, and African songs to pull straight into slides."
               className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
             >
               <Library className="h-3.5 w-3.5" aria-hidden="true" />
@@ -227,6 +233,7 @@ export function SetlistPanel({ onSongChosen }: SetlistPanelProps) {
             <button
               type="button"
               onClick={handleAddBlankSong}
+              data-help="Add a blank song slot to type or paste new lyrics right away."
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-500"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
@@ -330,7 +337,7 @@ export function SetlistPanel({ onSongChosen }: SetlistPanelProps) {
                         type="button"
                         onClick={() => duplicateSong(song.id)}
                         aria-label={`Duplicate ${song.title}`}
-                        title="Duplicate song (Reprise)"
+                        data-help="Create a copy (Reprise) of this song right below it in the setlist."
                         className="inline-flex min-h-[36px] min-w-[30px] items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 dark:text-slate-400 dark:hover:bg-slate-800"
                       >
                         <Copy className="h-3.5 w-3.5" aria-hidden="true" />

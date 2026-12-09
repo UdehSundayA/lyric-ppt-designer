@@ -756,7 +756,8 @@ export function SlidePreviewStage({
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${gradeBadgeStyle}`}
-            title={`Lyric contrast ${resolved.readability.lyricContrast}:1 · Heading ${resolved.readability.headingContrast}:1 · Overlay ${Math.round(resolved.readability.recommendedOverlayOpacity * 100)}%`}
+            data-help-title="Readability Score (WCAG)"
+            data-help={`Live contrast check: Lyrics ${resolved.readability.lyricContrast}:1 (min 7:1), Heading ${resolved.readability.headingContrast}:1, Overlay ${Math.round(resolved.readability.recommendedOverlayOpacity * 100)}%.`}
           >
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
@@ -792,7 +793,8 @@ export function SlidePreviewStage({
               })
             }
             aria-pressed={service.masterPalette.projectorMode}
-            title="Lift contrast & reduce saturation for bright church projectors"
+            data-help-title="Projector Mode"
+            data-help="Boosts contrast and tones down oversaturated colors so lyrics stay crisp on bright church projectors."
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
               service.masterPalette.projectorMode
                 ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
@@ -807,6 +809,8 @@ export function SlidePreviewStage({
             type="button"
             onClick={() => setMoveModeEnabled(!moveModeEnabled)}
             aria-pressed={moveModeEnabled}
+            data-help-title="Move & Resize on Canvas"
+            data-help="Toggle drag mode to move text boxes or inserted pictures and resize them from all 8 corner/side handles."
             className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
               moveModeEnabled
                 ? 'border-amber-500 bg-amber-500 text-slate-950 shadow-sm'
@@ -820,6 +824,7 @@ export function SlidePreviewStage({
           <button
             type="button"
             onClick={() => setPreviewServiceTitle((v) => !v)}
+            data-help="Switch between previewing the active song slide and the opening Service Title Slide."
             className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <Presentation className="h-3.5 w-3.5" aria-hidden="true" />

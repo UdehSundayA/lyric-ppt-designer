@@ -158,6 +158,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               type="button"
               onClick={() => openInlineEdit(selectedSlide)}
               aria-label="Edit selected slide text"
+              data-help="Edit the cue label or lines on this slide directly without changing the main song lyrics."
               className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -168,7 +169,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               type="button"
               onClick={() => duplicateSlide(song.id, selectedSlide.id)}
               aria-label="Duplicate selected slide"
-              title="Duplicate slide right after current"
+              data-help="Clone this slide immediately after itself for repeated choruses or refrains."
               className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -180,7 +181,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               disabled={!canSplit}
               onClick={() => splitSlide(song.id, selectedSlide.id)}
               aria-label="Split slide into two"
-              title="Split multi-line slide into two"
+              data-help="Split this multi-line lyric slide into two separate slides."
               className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
@@ -192,7 +193,7 @@ export function SlideStrip({ song, selectedSlide }: SlideStripProps) {
               disabled={!canMerge}
               onClick={() => mergeSlideWithNext(song.id, selectedSlide.id)}
               aria-label="Merge with next slide"
-              title="Merge with next lyric slide"
+              data-help="Combine this lyric slide with the slide immediately following it."
               className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               <Combine className="h-3.5 w-3.5" aria-hidden="true" />

@@ -169,6 +169,7 @@ export function OverlayImagesPanel({
             type="button"
             disabled={isProcessing}
             onClick={() => fileInputRef.current?.click()}
+            data-help="Add a PNG logo or picture that sits above the slide background (position & resize on preview)."
             className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-500 disabled:opacity-50"
           >
             <ImagePlus className="h-4 w-4" aria-hidden="true" />
@@ -202,6 +203,7 @@ export function OverlayImagesPanel({
           {overlays.length > 0 && (
             <button
               type="button"
+              data-help="Enable direct drag-and-drop moving and 8-handle resizing for pictures right on the 16:9 canvas."
               onClick={() => {
                 setMoveModeEnabled(!moveModeEnabled);
                 if (window.innerWidth < 1024 && !moveModeEnabled) {

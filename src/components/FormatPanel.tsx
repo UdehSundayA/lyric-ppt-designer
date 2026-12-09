@@ -159,7 +159,11 @@ export function FormatPanel() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+            <h3
+              data-help-title="Pro Format Presets"
+              data-help="Apply PowerPoint-ready backdrop cards, gradient fills, glows, and outlines in one tap."
+              className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5"
+            >
               <Sparkles className="h-4 w-4 text-indigo-500" aria-hidden="true" />
               Pro Format Presets (Shape & Text)
             </h3>
@@ -247,6 +251,7 @@ export function FormatPanel() {
             type="button"
             role="tab"
             aria-selected={primaryTab === 'shape'}
+            data-help="Style the translucent backdrop card behind lyrics (fill, border, blur, shadow, corner radius)."
             onClick={() => setPrimaryTab('shape')}
             className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg text-xs font-bold transition ${
               primaryTab === 'shape'
@@ -262,6 +267,7 @@ export function FormatPanel() {
             type="button"
             role="tab"
             aria-selected={primaryTab === 'text'}
+            data-help="Style text fills, outlines, drop shadows, glows, reflections, alignment, and margins."
             onClick={() => setPrimaryTab('text')}
             className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg text-xs font-bold transition ${
               primaryTab === 'text'

@@ -217,6 +217,7 @@ export function ExportPanel({ onClose }: ExportPanelProps) {
         type="button"
         disabled={exporting || service.songs.length === 0}
         onClick={() => void handleExportPptx()}
+        data-help="Downloads or saves the finished 16:9 PowerPoint deck ready for Youth Service projection."
         className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 hover:bg-indigo-500 disabled:opacity-45"
       >
         {exporting ? (
@@ -242,6 +243,7 @@ export function ExportPanel({ onClose }: ExportPanelProps) {
           <button
             type="button"
             onClick={() => void handleShareJson()}
+            data-help="Exports the setlist plus background images as a single .json bundle for sharing via WhatsApp."
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
           >
             <FileJson className="h-4 w-4" aria-hidden="true" />

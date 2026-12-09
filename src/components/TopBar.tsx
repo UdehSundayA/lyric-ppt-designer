@@ -1,4 +1,13 @@
-import { Download, Library, Mic, Moon, Presentation, RotateCcw, Sun } from 'lucide-react';
+import {
+  Download,
+  HelpCircle,
+  Library,
+  Mic,
+  Moon,
+  Presentation,
+  RotateCcw,
+  Sun,
+} from 'lucide-react';
 import { useAppStore } from '@/store';
 
 export interface TopBarProps {
@@ -7,6 +16,8 @@ export interface TopBarProps {
   onOpenQuickPull: (startVoice?: 'single' | 'leader') => void;
   isLayoutCustomized?: boolean;
   onResetLayout?: () => void;
+  hoverHelpEnabled?: boolean;
+  onToggleHoverHelp?: () => void;
 }
 
 export function TopBar({
@@ -15,6 +26,8 @@ export function TopBar({
   onOpenQuickPull,
   isLayoutCustomized = false,
   onResetLayout,
+  hoverHelpEnabled = true,
+  onToggleHoverHelp,
 }: TopBarProps) {
   const service = useAppStore((s) => s.service);
   const songBankCount = useAppStore((s) => s.songBank.length);
@@ -50,7 +63,11 @@ export function TopBar({
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/80">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          data-help-title="Lyric PPT Designer"
+          data-help="Shows the active worship service, total songs/slides, and offline IndexedDB autosave status."
+          className="flex items-center gap-2.5 min-w-0"
+        >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-500 to-amber-500 text-white shadow-md shadow-indigo-600/20">
             <Presentation className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -79,7 +96,8 @@ export function TopBar({
             <button
               type="button"
               onClick={onResetLayout}
-              title="Reset workspace section sizes to default"
+              data-help-title="Reset Layout"
+              data-help="Restore left Setlist, center Editor, and right Preview columns to their default sizes."
               className="hidden lg:inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300/90 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <RotateCcw className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
@@ -87,10 +105,35 @@ export function TopBar({
             </button>
           )}
 
+          {onToggleHoverHelp && (
+            <button
+              type="button"
+              onClick={onToggleHoverHelp}
+              aria-pressed={hoverHelpEnabled}
+              aria-label="Toggle hover explanation notes"
+              data-help-title="Hover Notes"
+              data-help={
+                hoverHelpEnabled
+                  ? 'Brief component explanations appear on cursor hover. Click to turn off.'
+                  : 'Hover explanations are paused. Click to turn on cursor help notes.'
+              }
+              className={`hidden md:inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition ${
+                hoverHelpEnabled
+                  ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300'
+                  : 'border-slate-300/90 bg-white text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800'
+              }`}
+            >
+              <HelpCircle className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden xl:inline">Hover Notes</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => void setUiTheme(uiTheme === 'dark' ? 'light' : 'dark')}
             aria-label={`Switch to ${uiTheme === 'dark' ? 'light' : 'dark'} theme`}
+            data-help-title="Appearance Theme"
+            data-help={`Switch the app workspace between dark studio mode and bright daylight mode.`}
             className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-slate-300/90 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             {uiTheme === 'dark' ? (
@@ -103,7 +146,8 @@ export function TopBar({
           <button
             type="button"
             onClick={() => onOpenQuickPull()}
-            title="Pull a song from the Song Bank by typing or voice (Ctrl+K)"
+            data-help-title="Listen / Quick Pull (Ctrl+K)"
+            data-help="Type a title/lyric or listen live on mic when a worship leader sings to pull slides fast."
             aria-label="Listen or type to pull song from bank"
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 sm:px-3 dark:text-indigo-300"
           >
@@ -117,6 +161,8 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenBank}
+            data-help-title="Song Bank"
+            data-help="Browse all saved English, Nigerian, and African worship songs stored offline on your device."
             aria-label={`Open Song Bank (${songBankCount} songs)`}
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300/90 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100 sm:px-3 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
@@ -130,6 +176,8 @@ export function TopBar({
           <button
             type="button"
             onClick={onOpenExport}
+            data-help-title="Export PowerPoint (.pptx)"
+            data-help="Build a projector-ready 16:9 PowerPoint deck with editable text and harmony colors."
             aria-label="Export PowerPoint .pptx"
             className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 px-3 text-xs font-bold text-white shadow-md shadow-indigo-600/25 hover:from-indigo-500 hover:to-indigo-400 sm:px-4"
           >

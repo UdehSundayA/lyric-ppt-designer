@@ -82,6 +82,7 @@ export function PasteFirstEmpty({ onOpenQuickPull }: PasteFirstEmptyProps) {
             <button
               type="button"
               onClick={onOpenQuickPull}
+              data-help="Open Typing & Voice Quick-Pull to find and project a song by typing or mic."
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
             >
               <Mic className="h-4 w-4" aria-hidden="true" />
@@ -92,6 +93,7 @@ export function PasteFirstEmpty({ onOpenQuickPull }: PasteFirstEmptyProps) {
           <button
             type="button"
             onClick={handleOpenBank}
+            data-help="Browse all saved English, Nigerian, and African worship songs in your offline Song Bank."
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
           >
             <Library className="h-4 w-4" aria-hidden="true" />
@@ -101,6 +103,7 @@ export function PasteFirstEmpty({ onOpenQuickPull }: PasteFirstEmptyProps) {
           <button
             type="button"
             onClick={handleLoadSample}
+            data-help="Fill in an example song so you can preview styled slides in one click."
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <Wand2 className="h-4 w-4" aria-hidden="true" />

@@ -256,6 +256,8 @@ export function QuickPullBar({
         <div className="flex items-center gap-2">
           <select
             aria-label="Voice recognition language"
+            data-help-title="Mic Language / Accent"
+            data-help="Pick Nigerian English, Yorùbá, Igbo, Hausa, Swahili, Zulu, French, or International English."
             value={voice.lang}
             onChange={(e) => voice.setLang(e.target.value as VoiceLanguage)}
             className="min-h-[36px] max-w-[180px] rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
@@ -295,6 +297,7 @@ export function QuickPullBar({
             ref={inputRef}
             type="text"
             aria-label="Type song title, lyric, or meaning to pull"
+            data-help="Type a title, lyric snippet, or worship meaning (in English or African languages) and press Enter to pull."
             value={typedQuery}
             onChange={(e) => {
               setTypedQuery(e.target.value);
@@ -328,11 +331,8 @@ export function QuickPullBar({
             type="button"
             disabled={!voice.supported}
             onClick={() => handleToggleVoice('single')}
-            title={
-              voice.supported
-                ? 'Speak a song title or lyric once'
-                : 'Speech recognition requires Chrome, Edge, or WebView2 microphone support'
-            }
+            data-help-title="Speak to Pull"
+            data-help="Speak one song title or lyric phrase into your mic to find and pull matching slides."
             className={`inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
               voice.isListening && voice.mode === 'single'
                 ? 'border-rose-500 bg-rose-600 text-white shadow-sm'
@@ -356,6 +356,8 @@ export function QuickPullBar({
             type="button"
             disabled={!voice.supported}
             onClick={() => handleToggleVoice('leader')}
+            data-help-title="Listen to Song Leader (Live)"
+            data-help="Continuously listens while a worship leader sings and auto-pulls matching songs and slides."
             className={`inline-flex min-h-[46px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
               voice.isListening && voice.mode === 'leader'
                 ? 'bg-rose-600 text-white shadow-md shadow-rose-600/25'
