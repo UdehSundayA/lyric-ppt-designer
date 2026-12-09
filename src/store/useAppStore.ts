@@ -60,6 +60,8 @@ import {
 } from '@/db';
 import {
   createStarterSongBankEntries,
+  detectPrimarySongLanguage,
+  findMatchingSlideIndex,
   mergeSongBankEntries,
   normalizeSongKey,
   parseBulkTextImport,
@@ -166,6 +168,10 @@ export interface AppState {
     bankId: string,
     options?: { selectAfterAdd?: boolean },
   ) => Promise<Song | null>;
+  pullOrFocusSongFromBank: (
+    bankId: string,
+    options?: { lyricHint?: string; allowDuplicate?: boolean },
+  ) => Promise<{ song: Song; action: 'pulled' | 'focused'; slideIndex: number } | null>;
   pullMultipleSongsFromBank: (bankIds: string[]) => Promise<Song[]>;
   exportSongBankJson: () => Promise<string>;
   importSongBankJson: (raw: unknown) => Promise<SongBankImportSummary>;
@@ -218,12 +224,16 @@ function toBankEntryFromSong(
   existing: SongBankEntry | undefined,
   now: number,
 ): SongBankEntry {
+  const title = song.title.trim() || existing?.title || deriveSongTitleFromLyrics(song.rawLyrics);
+  const detectedLang = detectPrimarySongLanguage(title, song.rawLyrics);
+
   if (existing) {
     return {
       ...existing,
-      title: song.title.trim() || existing.title,
+      title,
       artist: song.artist?.trim() || undefined,
       category: song.category,
+      language: existing.language || detectedLang,
       rawLyrics: song.rawLyrics,
       defaultLinesPerSlide: song.linesPerSlideOverride,
       defaultBackgroundAssetId: song.backgroundAssetId,
@@ -233,9 +243,10 @@ function toBankEntryFromSong(
 
   return {
     id: createId(),
-    title: song.title.trim() || deriveSongTitleFromLyrics(song.rawLyrics),
+    title,
     artist: song.artist?.trim() || undefined,
     category: song.category,
+    language: detectedLang,
     rawLyrics: song.rawLyrics,
     tags: [],
     defaultLinesPerSlide: song.linesPerSlideOverride,
@@ -1197,11 +1208,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   addSongToBank: async (input) => {
     const now = Date.now();
+    const title = input.title.trim() || deriveSongTitleFromLyrics(input.rawLyrics);
     const entry: SongBankEntry = {
       id: createId(),
-      title: input.title.trim() || deriveSongTitleFromLyrics(input.rawLyrics),
+      title,
       artist: input.artist?.trim() || undefined,
       category: input.category,
+      language:
+        input.language?.trim() || detectPrimarySongLanguage(title, input.rawLyrics),
       rawLyrics: input.rawLyrics,
       tags: sanitizeTags(input.tags ?? []),
       keySignature: input.keySignature?.trim() || undefined,
@@ -1222,17 +1236,25 @@ export const useAppStore = create<AppState>((set, get) => ({
   updateSongBankEntry: async (id, patch) => {
     const existing = get().songBank.find((e) => e.id === id);
     if (!existing) return;
+    const nextTitle =
+      patch.title !== undefined
+        ? patch.title.trim() || existing.title
+        : existing.title;
+    const nextLyrics = patch.rawLyrics ?? existing.rawLyrics;
+    const nextLanguage =
+      patch.language !== undefined
+        ? patch.language.trim() || detectPrimarySongLanguage(nextTitle, nextLyrics)
+        : existing.language || detectPrimarySongLanguage(nextTitle, nextLyrics);
+
     const updated: SongBankEntry = {
       ...existing,
       ...patch,
-      title:
-        patch.title !== undefined
-          ? patch.title.trim() || existing.title
-          : existing.title,
+      title: nextTitle,
       artist:
         patch.artist !== undefined
           ? patch.artist.trim() || undefined
           : existing.artist,
+      language: nextLanguage,
       keySignature:
         patch.keySignature !== undefined
           ? patch.keySignature.trim() || undefined
@@ -1383,6 +1405,71 @@ export const useAppStore = create<AppState>((set, get) => ({
     return newSong;
   },
 
+  pullOrFocusSongFromBank: async (bankId, options = {}) => {
+    const state = get();
+    const entry = state.songBank.find((e) => e.id === bankId);
+    if (!entry) return null;
+
+    const { lyricHint, allowDuplicate = false } = options;
+    const targetKey = normalizeSongKey(entry.title, entry.artist);
+    const existingSong = allowDuplicate
+      ? undefined
+      : state.service.songs.find(
+          (s) =>
+            s.songBankId === entry.id ||
+            normalizeSongKey(s.title, s.artist) === targetKey,
+        );
+
+    if (existingSong) {
+      const matchedIdx = lyricHint
+        ? findMatchingSlideIndex(existingSong.slides, lyricHint)
+        : null;
+      const slideIndex =
+        matchedIdx !== null && existingSong.slides[matchedIdx] ? matchedIdx : 0;
+      const targetSlideId = existingSong.slides[slideIndex]?.id ?? null;
+
+      set({
+        selectedSongId: existingSong.id,
+        selectedSlideId: targetSlideId,
+      });
+
+      const updatedUsage = await recordSongBankUsage(bankId);
+      if (updatedUsage) {
+        const songBank = await listSongBank();
+        set({ songBank });
+      }
+      return { song: existingSong, action: 'focused', slideIndex };
+    }
+
+    const newSong = toServiceSongFromBank(
+      entry,
+      state.service,
+      state.service.songs.length,
+    );
+    const matchedIdx = lyricHint ? findMatchingSlideIndex(newSong.slides, lyricHint) : null;
+    const slideIndex =
+      matchedIdx !== null && newSong.slides[matchedIdx] ? matchedIdx : 0;
+    const targetSlideId = newSong.slides[slideIndex]?.id ?? null;
+
+    set((prev) => ({
+      service: {
+        ...prev.service,
+        songs: [...prev.service.songs, newSong],
+        updatedAt: Date.now(),
+      },
+      selectedSongId: newSong.id,
+      selectedSlideId: targetSlideId,
+    }));
+    scheduleAutosave(get, set);
+
+    const updatedUsage = await recordSongBankUsage(bankId);
+    if (updatedUsage) {
+      const songBank = await listSongBank();
+      set({ songBank });
+    }
+    return { song: newSong, action: 'pulled', slideIndex };
+  },
+
   pullMultipleSongsFromBank: async (bankIds) => {
     const state = get();
     const entryMap = new Map(state.songBank.map((e) => [e.id, e]));
@@ -1444,6 +1531,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       title: item.title,
       artist: item.artist,
       category: item.category,
+      language:
+        item.language || detectPrimarySongLanguage(item.title, item.rawLyrics),
       rawLyrics: item.rawLyrics,
       tags: sanitizeTags(item.tags ?? []),
       keySignature: item.keySignature,

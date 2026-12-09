@@ -7,6 +7,8 @@ import { SetlistPanel } from '@/components/SetlistPanel';
 import { PasteFirstEmpty } from '@/components/PasteFirstEmpty';
 import { LyricsEditorPanel } from '@/components/LyricsEditorPanel';
 import { SongBankPanel } from '@/components/SongBankPanel';
+import { QuickPullBar } from '@/components/QuickPullBar';
+import type { VoiceListenMode } from '@/hooks/useVoiceRecognition';
 import { ColorsPanel } from '@/components/ColorsPanel';
 import { FormatPanel } from '@/components/FormatPanel';
 import { BackgroundsPanel } from '@/components/BackgroundsPanel';
@@ -47,6 +49,8 @@ export default function App() {
   const clearError = useAppStore((s) => s.clearError);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [quickPullOpen, setQuickPullOpen] = useState(false);
+  const [quickPullVoiceMode, setQuickPullVoiceMode] = useState<VoiceListenMode | null>(null);
 
   useEffect(() => {
     void hydrate();
@@ -89,6 +93,22 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSong, activeSlide?.id, selectSlide]);
 
+  // Ctrl+K / Cmd+K opens Typing + Voice Quick-Pull from anywhere
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickPullVoiceMode(null);
+        setQuickPullOpen((prev) => !prev);
+      } else if (e.key === 'Escape' && quickPullOpen) {
+        setQuickPullOpen(false);
+        setQuickPullVoiceMode(null);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, [quickPullOpen]);
+
   const handleOpenExport = () => {
     if (window.innerWidth < 1024) {
       setActiveMobileTab('export');
@@ -102,6 +122,11 @@ export default function App() {
     if (window.innerWidth < 1024) {
       setActiveMobileTab('edit');
     }
+  };
+
+  const handleOpenQuickPull = (startVoice?: VoiceListenMode) => {
+    setQuickPullVoiceMode(startVoice ?? null);
+    setQuickPullOpen(true);
   };
 
   const renderCenterEditor = () => (
@@ -173,7 +198,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
-      <TopBar onOpenExport={handleOpenExport} onOpenBank={handleOpenBank} />
+      <TopBar
+        onOpenExport={handleOpenExport}
+        onOpenBank={handleOpenBank}
+        onOpenQuickPull={handleOpenQuickPull}
+      />
 
       {errorMessage && (
         <div
@@ -236,6 +265,34 @@ export default function App() {
           {activeMobileTab === 'export' && <ExportPanel />}
         </div>
       </main>
+
+      {/* Typing + Voice Quick-Pull Modal */}
+      {quickPullOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick Pull Song by Typing or Voice"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setQuickPullOpen(false);
+              setQuickPullVoiceMode(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-4 pt-14 backdrop-blur-sm sm:pt-20"
+        >
+          <div className="w-full max-w-2xl">
+            <QuickPullBar
+              variant="modal"
+              autoFocus
+              initialVoiceMode={quickPullVoiceMode}
+              onClose={() => {
+                setQuickPullOpen(false);
+                setQuickPullVoiceMode(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Desktop Export Modal */}
       {exportModalOpen && (

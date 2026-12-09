@@ -13,6 +13,7 @@ export function createStarterSongBankEntries(): SongBankEntry[] {
       title: 'Lord, I Lift Your Name on High',
       artist: 'Rick Founds / Youth Worship',
       category: 'Praise',
+      language: 'English',
       keySignature: 'G',
       tags: ['medley', 'youth', 'opener', 'cross'],
       favorite: true,
@@ -40,6 +41,7 @@ Lord, I lift Your name on high`,
       title: 'Adonai',
       artist: 'Youth Worship',
       category: 'Worship',
+      language: 'English',
       keySignature: 'D',
       tags: ['medley', 'youth', 'adoration'],
       favorite: true,
@@ -64,6 +66,7 @@ Adonai, You reign on high`,
       title: 'Excess Love',
       artist: 'Mercy Chinwo / Youth Worship',
       category: 'Praise',
+      language: 'English / Pidgin',
       keySignature: 'F',
       tags: ['medley', 'youth', 'celebration'],
       favorite: false,
@@ -88,6 +91,7 @@ Too much, oh, too much, oh, excess love, oh`,
       title: 'Amazing Grace',
       artist: 'John Newton (Public Domain)',
       category: 'Worship',
+      language: 'English',
       keySignature: 'G',
       tags: ['hymn', 'grace', 'altar-call'],
       favorite: true,
@@ -124,6 +128,7 @@ Than when we first begun`,
       title: 'Holy, Holy, Holy',
       artist: 'Reginald Heber (Public Domain)',
       category: 'Worship',
+      language: 'English',
       keySignature: 'D',
       tags: ['hymn', 'adoration', 'opener'],
       favorite: false,
@@ -154,6 +159,7 @@ God in three Persons, blessed Trinity`,
       title: 'Blessed Assurance',
       artist: 'Fanny Crosby (Public Domain)',
       category: 'Praise',
+      language: 'English',
       keySignature: 'D',
       tags: ['hymn', 'assurance', 'chorus'],
       favorite: false,
@@ -184,6 +190,7 @@ Filled with His goodness, lost in His love`,
       title: 'It Is Well With My Soul',
       artist: 'Horatio Spafford (Public Domain)',
       category: 'Special Song',
+      language: 'English',
       keySignature: 'C',
       tags: ['hymn', 'peace', 'altar-call'],
       favorite: true,
@@ -218,6 +225,7 @@ Even so, it is well with my soul`,
       title: "All Hail the Power of Jesus' Name",
       artist: 'Edward Perronet (Public Domain)',
       category: 'Praise',
+      language: 'English',
       keySignature: 'G',
       tags: ['hymn', 'coronation', 'opener'],
       favorite: false,
@@ -248,6 +256,7 @@ And crown Him Lord of all`,
       title: 'Crown Him with Many Crowns',
       artist: 'Matthew Bridges (Public Domain)',
       category: 'Special Song',
+      language: 'English',
       keySignature: 'D',
       tags: ['hymn', 'majesty', 'youth'],
       favorite: false,
@@ -278,6 +287,7 @@ In beauty glorified`,
       title: 'Joyful, Joyful, We Adore Thee',
       artist: 'Henry van Dyke (Public Domain)',
       category: 'Praise',
+      language: 'English',
       keySignature: 'G',
       tags: ['hymn', 'celebration', 'opener'],
       favorite: false,
@@ -302,6 +312,120 @@ Mortals, join the happy chorus
 Which the morning stars began
 Father love is reigning o'er us
 Brother love binds man to man`,
+    },
+    {
+      id: 'starter-imela-igbo',
+      title: 'Imela, Imela',
+      artist: 'Traditional Nigerian Worship',
+      category: 'Praise',
+      language: 'Igbo',
+      keySignature: 'G',
+      tags: ['igbo', 'nigerian', 'thanksgiving', 'chorus'],
+      favorite: true,
+      usageCount: 0,
+      source: 'built-in',
+      createdAt: SEED_TIMESTAMP + 10,
+      updatedAt: SEED_TIMESTAMP + 10,
+      rawLyrics: `[Chorus]
+Imela, Imela, Okaka
+Chineke, Ị dị mma
+Imela, Imela, Eze ndị eze
+Ebube gị jupụtara ụwa
+
+[Repeat]
+Anyị na-aja gị mma
+Chukwu nna anyị, Imela
+Ọ dịghị onye dị ka gị
+Chineke ị dị ebube`,
+    },
+    {
+      id: 'starter-olorun-tobi',
+      title: 'Ọlọ́run Tóbí',
+      artist: 'Traditional Nigerian Worship',
+      category: 'Worship',
+      language: 'Yoruba',
+      keySignature: 'D',
+      tags: ['yoruba', 'nigerian', 'adoration', 'chorus'],
+      favorite: true,
+      usageCount: 0,
+      source: 'built-in',
+      createdAt: SEED_TIMESTAMP + 11,
+      updatedAt: SEED_TIMESTAMP + 11,
+      rawLyrics: `[Chorus]
+Ọlọ́run tóbí, Kábíyèsí Ọba àwọn ọba
+Ẹ ṣé, Olúwa, a dúpẹ́ lọ́wọ́ rẹ
+Ọlọ́run mímọ́, ògo ní fún orúkọ rẹ
+
+[Verse 1]
+Olódùmarè, kò sí ẹlòmíràn bíi rẹ
+Àwọn áńgẹ́lì ń kọrin ìyìn sí ọ
+Ọlọ́run tóbí, Kábíyèsí`,
+    },
+    {
+      id: 'starter-nagode-hausa',
+      title: 'Na Gode Ubangiji',
+      artist: 'Traditional Nigerian Worship',
+      category: 'Worship',
+      language: 'Hausa',
+      keySignature: 'F',
+      tags: ['hausa', 'nigerian', 'thanksgiving', 'chorus'],
+      favorite: false,
+      usageCount: 0,
+      source: 'built-in',
+      createdAt: SEED_TIMESTAMP + 12,
+      updatedAt: SEED_TIMESTAMP + 12,
+      rawLyrics: `[Chorus]
+Na gode, na gode, Ubangiji Yesu
+Ɗaukaka da yabo su tabbata gare ka
+Kai ne Sarki mai tsarki, mai ƙauna duka
+
+[Repeat]
+Mun ba ka girma da yabo
+Ubangiji Allah, na gode maka`,
+    },
+    {
+      id: 'starter-hakuna-mungu-swahili',
+      title: 'Hakuna Mungu Kama Wewe',
+      artist: 'East African Worship Chorus',
+      category: 'Praise',
+      language: 'Swahili',
+      keySignature: 'G',
+      tags: ['swahili', 'east-africa', 'praise', 'chorus'],
+      favorite: false,
+      usageCount: 0,
+      source: 'built-in',
+      createdAt: SEED_TIMESTAMP + 13,
+      updatedAt: SEED_TIMESTAMP + 13,
+      rawLyrics: `[Chorus]
+Hakuna Mungu kama Wewe
+Bwana wa mabwana, Mfalme wa wafalme
+Hakuna Mungu kama Wewe
+
+[Repeat]
+Asante Yesu, tunakusifu
+Utukufu wote ni wako milele`,
+    },
+    {
+      id: 'starter-siyabonga-zulu',
+      title: 'Siyabonga Jesu',
+      artist: 'Southern African Worship Chorus',
+      category: 'Special Song',
+      language: 'Zulu',
+      keySignature: 'C',
+      tags: ['zulu', 'south-africa', 'thanksgiving', 'chorus'],
+      favorite: false,
+      usageCount: 0,
+      source: 'built-in',
+      createdAt: SEED_TIMESTAMP + 14,
+      updatedAt: SEED_TIMESTAMP + 14,
+      rawLyrics: `[Chorus]
+Siyabonga Jesu, siyabonga Nkosi
+Nkulunkulu wethu ongcwele
+Siyakudumisa ngezinhliziyo zethu
+
+[Repeat]
+Inkazimulo ingeyakho kuphela
+Siyabonga Jesu, Amen`,
     },
   ];
 }

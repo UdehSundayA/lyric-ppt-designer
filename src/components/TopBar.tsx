@@ -1,12 +1,13 @@
-import { Download, Library, Moon, Presentation, Sun } from 'lucide-react';
+import { Download, Library, Mic, Moon, Presentation, Sun } from 'lucide-react';
 import { useAppStore } from '@/store';
 
 export interface TopBarProps {
   onOpenExport: () => void;
   onOpenBank: () => void;
+  onOpenQuickPull: (startVoice?: 'single' | 'leader') => void;
 }
 
-export function TopBar({ onOpenExport, onOpenBank }: TopBarProps) {
+export function TopBar({ onOpenExport, onOpenBank, onOpenQuickPull }: TopBarProps) {
   const service = useAppStore((s) => s.service);
   const songBankCount = useAppStore((s) => s.songBank.length);
   const saveStatus = useAppStore((s) => s.saveStatus);
@@ -66,6 +67,19 @@ export function TopBar({ onOpenExport, onOpenBank }: TopBarProps) {
             ) : (
               <Moon className="h-4 w-4" aria-hidden="true" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenQuickPull()}
+            title="Pull a song from the Song Bank by typing or voice (Ctrl+K)"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+          >
+            <Mic className="h-4 w-4 text-rose-500" aria-hidden="true" />
+            <span className="hidden md:inline">Listen / Pull</span>
+            <kbd className="hidden xl:inline rounded border border-indigo-400/40 bg-white/70 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-slate-900/70 dark:text-indigo-300">
+              Ctrl+K
+            </kbd>
           </button>
 
           <button

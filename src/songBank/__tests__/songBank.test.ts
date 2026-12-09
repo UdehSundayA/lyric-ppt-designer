@@ -230,9 +230,9 @@ Too much oh excess love oh
 });
 
 describe('Starter Song Bank end-to-end PPTX readiness', () => {
-  it('provides 10 curated starter songs covering all categories that parse and export to valid OOXML .pptx', async () => {
+  it('provides 15 curated starter songs (including Nigerian & African worship) that parse and export to valid OOXML .pptx', async () => {
     const starters = createStarterSongBankEntries();
-    expect(starters).toHaveLength(10);
+    expect(starters).toHaveLength(15);
 
     const categories = new Set(starters.map((s) => s.category));
     expect(categories).toEqual(new Set(['Praise', 'Worship', 'Special Song']));
@@ -255,8 +255,14 @@ describe('Starter Song Bank end-to-end PPTX readiness', () => {
       expect(estimateSlideCount(entry.rawLyrics, 2)).toBeGreaterThanOrEqual(2);
     }
 
-    // Pull first 3 starter songs into a service setlist and export a real PPTX deck
-    const pulledSongs = starters.slice(0, 3).map((entry, idx) =>
+    // Export a mixed setlist containing English + Yoruba + Igbo songs to verify UTF-8 diacritics in OOXML
+    const selectedEntries = [
+      starters[0],
+      starters.find((s) => s.id === 'starter-olorun-tobi')!,
+      starters.find((s) => s.id === 'starter-imela-igbo')!,
+    ];
+
+    const pulledSongs = selectedEntries.map((entry, idx) =>
       createEmptySong({
         songBankId: entry.id,
         title: entry.title,
@@ -289,5 +295,14 @@ describe('Starter Song Bank end-to-end PPTX readiness', () => {
     expect(zip.file('[Content_Types].xml')).toBeTruthy();
     expect(zip.file('ppt/presentation.xml')).toBeTruthy();
     expect(zip.file('ppt/slides/slide1.xml')).toBeTruthy();
+
+    const slideXmlEntries = Object.keys(zip.files).filter((k) =>
+      /^ppt\/slides\/slide\d+\.xml$/.test(k),
+    );
+    const allSlideXml = (
+      await Promise.all(slideXmlEntries.map((name) => zip.file(name)!.async('string')))
+    ).join('\n');
+    expect(allSlideXml).toContain('Ọlọ́run');
+    expect(allSlideXml).toContain('Chineke');
   });
 });

@@ -15,6 +15,8 @@ export interface SongBankEntry {
   category: SongCategory;
   rawLyrics: string;
   tags: string[];
+  /** Primary or bilingual language(s), e.g. "English", "Yoruba", "Igbo", "Hausa", "Swahili", "Zulu". */
+  language?: string;
   /** Optional musical key hint for musicians/worship leaders (e.g. "G", "D", "F#m"). */
   keySignature?: string;
   /** Optional preferred slide density when pulled into a setlist. */
@@ -35,6 +37,7 @@ export interface SongBankInput {
   category: SongCategory;
   rawLyrics: string;
   tags?: string[];
+  language?: string;
   keySignature?: string;
   defaultLinesPerSlide?: LinesPerSlide;
   defaultBackgroundAssetId?: string;
@@ -47,6 +50,7 @@ export interface SongBankSearchFilter {
   category?: 'All' | SongCategory;
   favoritesOnly?: boolean;
   tag?: string | null;
+  language?: string | null;
   sortBy?: SongBankSortBy;
 }
 

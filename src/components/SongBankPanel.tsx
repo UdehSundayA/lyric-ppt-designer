@@ -24,7 +24,9 @@ import type {
   SongCategory,
 } from '@/types';
 import {
+  detectPrimarySongLanguage,
   estimateSlideCount,
+  extractAllLanguages,
   extractAllTags,
   normalizeSongKey,
   sanitizeTags,
@@ -32,6 +34,7 @@ import {
 } from '@/songBank';
 import { saveTextAsJsonFile } from '@/platform/fileSave';
 import { getTodayIsoDate, useAppStore } from '@/store';
+import { QuickPullBar } from './QuickPullBar';
 
 const CATEGORY_FILTERS: Array<'All' | SongCategory> = [
   'All',
@@ -47,6 +50,7 @@ interface BankFormDraft {
   title: string;
   artist: string;
   category: SongCategory;
+  language: string;
   keySignature: string;
   defaultLinesPerSlide: LinesPerSlide | undefined;
   tagsText: string;
@@ -58,6 +62,7 @@ const EMPTY_DRAFT: BankFormDraft = {
   title: '',
   artist: '',
   category: 'Worship',
+  language: '',
   keySignature: '',
   defaultLinesPerSlide: undefined,
   tagsText: '',
@@ -86,6 +91,7 @@ export function SongBankPanel() {
   const [categoryFilter, setCategoryFilter] = useState<'All' | SongCategory>('All');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
+  const [languageFilter, setLanguageFilter] = useState<string>('All');
   const [sortBy, setSortBy] = useState<SongBankSortBy>('relevance');
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -104,6 +110,7 @@ export function SongBankPanel() {
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   const allTags = useMemo(() => extractAllTags(songBank), [songBank]);
+  const allLanguages = useMemo(() => extractAllLanguages(songBank), [songBank]);
 
   const searchResults = useMemo(
     () =>
@@ -112,9 +119,10 @@ export function SongBankPanel() {
         category: categoryFilter,
         favoritesOnly,
         tag: activeTag,
+        language: languageFilter === 'All' ? null : languageFilter,
         sortBy,
       }),
-    [songBank, query, categoryFilter, favoritesOnly, activeTag, sortBy],
+    [songBank, query, categoryFilter, favoritesOnly, activeTag, languageFilter, sortBy],
   );
 
   const setlistKeys = useMemo(() => {
@@ -154,6 +162,7 @@ export function SongBankPanel() {
       title: entry.title,
       artist: entry.artist ?? '',
       category: entry.category,
+      language: entry.language ?? '',
       keySignature: entry.keySignature ?? '',
       defaultLinesPerSlide: entry.defaultLinesPerSlide,
       tagsText: entry.tags.join(', '),
@@ -175,6 +184,7 @@ export function SongBankPanel() {
         title: draft.title.trim() || 'Untitled Song',
         artist: draft.artist.trim() || undefined,
         category: draft.category,
+        language: draft.language.trim() || undefined,
         keySignature: draft.keySignature.trim() || undefined,
         defaultLinesPerSlide: draft.defaultLinesPerSlide,
         tags,
@@ -186,6 +196,7 @@ export function SongBankPanel() {
         title: draft.title,
         artist: draft.artist.trim() || undefined,
         category: draft.category,
+        language: draft.language.trim() || undefined,
         keySignature: draft.keySignature.trim() || undefined,
         defaultLinesPerSlide: draft.defaultLinesPerSlide,
         tags,
@@ -281,6 +292,8 @@ export function SongBankPanel() {
 
   return (
     <div className="space-y-4">
+      <QuickPullBar variant="embedded" />
+
       {/* Header Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 dark:border-slate-800 dark:bg-slate-900/90">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -568,21 +581,40 @@ export function SongBankPanel() {
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="bank-form-tags"
-                className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1"
-              >
-                Tags (comma-separated, e.g. opener, youth, altar-call)
-              </label>
-              <input
-                id="bank-form-tags"
-                type="text"
-                value={draft.tagsText}
-                onChange={(e) => setDraft({ ...draft, tagsText: e.target.value })}
-                placeholder="opener, fast, choir"
-                className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="bank-form-language"
+                  className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Language (optional — auto-detected)
+                </label>
+                <input
+                  id="bank-form-language"
+                  type="text"
+                  value={draft.language}
+                  onChange={(e) => setDraft({ ...draft, language: e.target.value })}
+                  placeholder="e.g. Yoruba, Igbo, Hausa, Swahili, English"
+                  className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="bank-form-tags"
+                  className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1"
+                >
+                  Tags (comma-separated, e.g. opener, youth, altar-call)
+                </label>
+                <input
+                  id="bank-form-tags"
+                  type="text"
+                  value={draft.tagsText}
+                  onChange={(e) => setDraft({ ...draft, tagsText: e.target.value })}
+                  placeholder="opener, fast, choir"
+                  className="w-full min-h-[42px] rounded-xl border border-slate-300 bg-white px-3 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+              </div>
             </div>
 
             <div>
@@ -651,6 +683,20 @@ export function SongBankPanel() {
                 </button>
               )}
             </div>
+
+            <select
+              aria-label="Filter by language"
+              value={languageFilter}
+              onChange={(e) => setLanguageFilter(e.target.value)}
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            >
+              <option value="All">All Languages</option>
+              {allLanguages.map(({ language, count }) => (
+                <option key={language} value={language}>
+                  {language} ({count})
+                </option>
+              ))}
+            </select>
 
             <select
               aria-label="Sort songs"
@@ -802,6 +848,10 @@ export function SongBankPanel() {
                         </h3>
                         <span className="rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
                           {entry.category}
+                        </span>
+                        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          {entry.language ||
+                            detectPrimarySongLanguage(entry.title, entry.rawLyrics)}
                         </span>
                         {entry.keySignature && (
                           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">

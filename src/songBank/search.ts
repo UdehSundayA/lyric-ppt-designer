@@ -11,19 +11,13 @@ import type {
   SongCategory,
 } from '@/types';
 import { createId } from '@/utils/id';
+import { detectPrimarySongLanguage, foldAfricanText } from './africanLanguages';
 
 const VALID_CATEGORIES = new Set<SongCategory>(['Praise', 'Worship', 'Special Song']);
 
 export function normalizeSongKey(title: string, artist?: string): string {
-  const norm = (value: string): string =>
-    value
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-  const t = norm(title);
-  const a = artist ? norm(artist) : '';
+  const t = foldAfricanText(title);
+  const a = artist ? foldAfricanText(artist) : '';
   return a ? `${t}::${a}` : t;
 }
 
@@ -53,51 +47,82 @@ export function extractAllTags(
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
+export function extractAllLanguages(
+  entries: SongBankEntry[],
+): Array<{ language: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    const rawLang =
+      entry.language?.trim() || detectPrimarySongLanguage(entry.title, entry.rawLyrics);
+    const parts = rawLang
+      .split(/[/,;]+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const seenForSong = new Set<string>();
+    for (const part of parts) {
+      if (seenForSong.has(part)) continue;
+      seenForSong.add(part);
+      counts.set(part, (counts.get(part) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([language, count]) => ({ language, count }))
+    .sort((a, b) => b.count - a.count || a.language.localeCompare(b.language));
+}
+
 function scoreEntryForTokens(
   entry: SongBankEntry,
   tokens: string[],
-  rawQuery: string,
+  foldedQuery: string,
 ): { matched: boolean; score: number; matchedLine?: string } {
-  const titleLower = entry.title.toLowerCase();
-  const artistLower = (entry.artist ?? '').toLowerCase();
-  const tagsLower = entry.tags.map((t) => t.toLowerCase());
+  const titleFolded = foldAfricanText(entry.title);
+  const artistFolded = foldAfricanText(entry.artist ?? '');
+  const languageFolded = foldAfricanText(
+    entry.language ?? detectPrimarySongLanguage(entry.title, entry.rawLyrics),
+  );
+  const tagsFolded = entry.tags.map((t) => foldAfricanText(t));
   const lyricLines = entry.rawLyrics
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
-  const lyricsLower = lyricLines.map((l) => l.toLowerCase());
+  const lyricsFolded = lyricLines.map((l) => foldAfricanText(l));
 
   let totalScore = 0;
   let firstMatchedLine: string | undefined;
 
-  if (titleLower === rawQuery) {
+  if (titleFolded === foldedQuery) {
     totalScore += 140;
-  } else if (titleLower.startsWith(rawQuery)) {
+  } else if (titleFolded.startsWith(foldedQuery)) {
     totalScore += 100;
-  } else if (titleLower.includes(rawQuery)) {
+  } else if (titleFolded.includes(foldedQuery)) {
     totalScore += 80;
   }
 
   for (const token of tokens) {
     let tokenMatched = false;
 
-    if (titleLower.includes(token)) {
-      totalScore += titleLower.startsWith(token) ? 50 : 38;
+    if (titleFolded.includes(token)) {
+      totalScore += titleFolded.startsWith(token) ? 50 : 38;
       tokenMatched = true;
     }
 
-    if (artistLower.includes(token)) {
+    if (artistFolded.includes(token)) {
       totalScore += 22;
       tokenMatched = true;
     }
 
-    if (tagsLower.some((t) => t.includes(token))) {
+    if (languageFolded.includes(token)) {
+      totalScore += 18;
+      tokenMatched = true;
+    }
+
+    if (tagsFolded.some((t) => t.includes(token))) {
       totalScore += 20;
       tokenMatched = true;
     }
 
-    const lineIdx = lyricsLower.findIndex((line) => line.includes(token));
+    const lineIdx = lyricsFolded.findIndex((line) => line.includes(token));
     if (lineIdx >= 0) {
       totalScore += 12;
       tokenMatched = true;
@@ -119,7 +144,8 @@ function scoreEntryForTokens(
 }
 
 /**
- * Searches, filters, and sorts Song Bank entries by title, artist, tags, and lyric lines.
+ * Searches, filters, and sorts Song Bank entries by title, artist, language, tags, and lyric lines.
+ * Automatically folds Nigerian & African diacritics so plain-ASCII queries match tonal orthographies.
  */
 export function searchSongBank(
   entries: SongBankEntry[],
@@ -130,12 +156,14 @@ export function searchSongBank(
     category = 'All',
     favoritesOnly = false,
     tag = null,
+    language = null,
     sortBy = 'relevance',
   } = filter;
 
-  const trimmedQuery = query.trim().toLowerCase();
-  const tokens = trimmedQuery ? trimmedQuery.split(/\s+/).filter(Boolean) : [];
+  const foldedQuery = foldAfricanText(query);
+  const tokens = foldedQuery ? foldedQuery.split(' ').filter(Boolean) : [];
   const normalizedFilterTag = tag ? tag.trim().replace(/^#+/, '').toLowerCase() : null;
+  const normalizedFilterLang = language ? foldAfricanText(language) : null;
 
   const results: SongBankSearchResult[] = [];
 
@@ -152,13 +180,21 @@ export function searchSongBank(
     ) {
       continue;
     }
+    if (normalizedFilterLang) {
+      const entryLangFolded = foldAfricanText(
+        entry.language ?? detectPrimarySongLanguage(entry.title, entry.rawLyrics),
+      );
+      if (!entryLangFolded.split(' ').includes(normalizedFilterLang)) {
+        continue;
+      }
+    }
 
     if (tokens.length === 0) {
       results.push({ entry, score: 0 });
       continue;
     }
 
-    const match = scoreEntryForTokens(entry, tokens, trimmedQuery);
+    const match = scoreEntryForTokens(entry, tokens, foldedQuery);
     if (match.matched) {
       results.push({
         entry,
@@ -232,6 +268,7 @@ export function parseBulkTextImport(
     let title: string | undefined;
     let artist: string | undefined;
     let category: SongCategory = defaultCategory;
+    let language: string | undefined;
     let keySignature: string | undefined;
     let tags: string[] = [];
     let bodyStartIndex = 0;
@@ -243,7 +280,9 @@ export function parseBulkTextImport(
         continue;
       }
 
-      const headerMatch = /^(Title|Artist|Category|Key|Tags)\s*:\s*(.+)$/i.exec(trimmed);
+      const headerMatch = /^(Title|Artist|Category|Language|Lang|Key|Tags)\s*:\s*(.+)$/i.exec(
+        trimmed,
+      );
       if (!headerMatch) {
         bodyStartIndex = i;
         break;
@@ -254,6 +293,7 @@ export function parseBulkTextImport(
       if (field === 'title') title = value;
       else if (field === 'artist') artist = value;
       else if (field === 'category') category = normalizeCategory(value, defaultCategory);
+      else if (field === 'language' || field === 'lang') language = value;
       else if (field === 'key') keySignature = value;
       else if (field === 'tags') {
         tags = sanitizeTags(value.split(/[,;]/));
@@ -269,6 +309,7 @@ export function parseBulkTextImport(
       title: resolvedTitle,
       artist: artist || undefined,
       category,
+      language: language || detectPrimarySongLanguage(resolvedTitle, rawLyrics),
       rawLyrics,
       keySignature: keySignature || undefined,
       tags,
@@ -298,12 +339,17 @@ function coerceSongEntry(candidate: unknown, now: number): SongBankEntry | null 
         ? (obj.linesPerSlideOverride as LinesPerSlide)
         : undefined;
 
+  const finalLyrics = rawLyrics || title;
   return {
     id: typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : createId(),
     title,
     artist: typeof obj.artist === 'string' && obj.artist.trim() ? obj.artist.trim() : undefined,
     category,
-    rawLyrics: rawLyrics || title,
+    language:
+      typeof obj.language === 'string' && obj.language.trim()
+        ? obj.language.trim()
+        : detectPrimarySongLanguage(title, finalLyrics),
+    rawLyrics: finalLyrics,
     tags: Array.isArray(obj.tags)
       ? sanitizeTags(obj.tags.filter((t): t is string => typeof t === 'string'))
       : [],
@@ -375,6 +421,7 @@ function entriesContentEqual(a: SongBankEntry, b: SongBankEntry): boolean {
     a.title.trim() === b.title.trim() &&
     (a.artist ?? '').trim() === (b.artist ?? '').trim() &&
     a.category === b.category &&
+    (a.language ?? '').trim() === (b.language ?? '').trim() &&
     a.rawLyrics.trim() === b.rawLyrics.trim() &&
     (a.keySignature ?? '').trim() === (b.keySignature ?? '').trim() &&
     a.defaultLinesPerSlide === b.defaultLinesPerSlide &&
