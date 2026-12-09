@@ -1,0 +1,43 @@
+{
+  "name": "lyric-ppt-designer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "tauri:dev": "npx @tauri-apps/cli@^2 dev",
+    "tauri:build": "npx @tauri-apps/cli@^2 build",
+    "tauri:build:msi": "npx @tauri-apps/cli@^2 build --bundles msi",
+    "tauri:build:exe": "npx @tauri-apps/cli@^2 build --bundles nsis"
+  },
+  "dependencies": {
+    "culori": "^4.0.2",
+    "dexie": "^4.0.11",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.511.0",
+    "node-vibrant": "^4.0.3",
+    "pptxgenjs": "^4.0.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zustand": "^5.0.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/culori": "^4.0.1",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.1",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^3.2.4"
+  }
+}

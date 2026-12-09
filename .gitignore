@@ -1,0 +1,22 @@
+# Dependencies & build output
+node_modules
+dist
+dist-ssr
+*.local
+
+# Environment & editor
+.env*
+.DS_Store
+
+# Tauri
+src-tauri/target
+
+# Legacy Python archive
+legacy-python/build
+legacy-python/dist
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated PowerPoint exports
+*.pptx

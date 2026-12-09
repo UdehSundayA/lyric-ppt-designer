@@ -1,0 +1,246 @@
+import { useEffect, useState } from 'react';
+import { Image, Palette, PencilLine, Sliders, Sparkles, X } from 'lucide-react';
+import { type DesktopInspectorTab, useAppStore } from '@/store';
+import { useCustomFonts } from '@/hooks/useCustomFonts';
+import { TopBar } from '@/components/TopBar';
+import { SetlistPanel } from '@/components/SetlistPanel';
+import { PasteFirstEmpty } from '@/components/PasteFirstEmpty';
+import { LyricsEditorPanel } from '@/components/LyricsEditorPanel';
+import { ColorsPanel } from '@/components/ColorsPanel';
+import { FormatPanel } from '@/components/FormatPanel';
+import { BackgroundsPanel } from '@/components/BackgroundsPanel';
+import { LayoutPanel } from '@/components/LayoutPanel';
+import { SlidePreviewStage } from '@/components/SlidePreviewStage';
+import { SlideStrip } from '@/components/SlideStrip';
+import { ExportPanel } from '@/components/ExportPanel';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
+
+const EDITOR_TABS: Array<{
+  id: DesktopInspectorTab;
+  label: string;
+  icon: typeof PencilLine;
+}> = [
+  { id: 'lyrics', label: 'Lyrics', icon: PencilLine },
+  { id: 'colors', label: 'Colors', icon: Palette },
+  { id: 'format', label: 'Format', icon: Sparkles },
+  { id: 'backgrounds', label: 'Backgrounds', icon: Image },
+  { id: 'layout', label: 'Layout', icon: Sliders },
+];
+
+export default function App() {
+  const hydrated = useAppStore((s) => s.hydrated);
+  const service = useAppStore((s) => s.service);
+  const fonts = useAppStore((s) => s.fonts);
+  const selectedSongId = useAppStore((s) => s.selectedSongId);
+  const selectedSlideId = useAppStore((s) => s.selectedSlideId);
+  const activeMobileTab = useAppStore((s) => s.activeMobileTab);
+  const activeDesktopTab = useAppStore((s) => s.activeDesktopTab);
+  const uiTheme = useAppStore((s) => s.uiTheme);
+  const errorMessage = useAppStore((s) => s.errorMessage);
+
+  const hydrate = useAppStore((s) => s.hydrate);
+  const selectSlide = useAppStore((s) => s.selectSlide);
+  const setActiveMobileTab = useAppStore((s) => s.setActiveMobileTab);
+  const setActiveDesktopTab = useAppStore((s) => s.setActiveDesktopTab);
+  const clearError = useAppStore((s) => s.clearError);
+
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
+  useCustomFonts(fonts);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', uiTheme === 'dark');
+  }, [uiTheme]);
+
+  const activeSongIndex = service.songs.findIndex((s) => s.id === selectedSongId);
+  const activeSong =
+    activeSongIndex >= 0 ? service.songs[activeSongIndex] : (service.songs[0] ?? null);
+  const resolvedSongIndex = activeSongIndex >= 0 ? activeSongIndex : 0;
+
+  const activeSlide =
+    activeSong?.slides.find((sl) => sl.id === selectedSlideId) ??
+    activeSong?.slides[0] ??
+    null;
+
+  // ArrowLeft / ArrowRight slide stepping when focus is outside text inputs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!activeSong || activeSong.slides.length === 0) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      const idx = activeSong.slides.findIndex((sl) => sl.id === activeSlide?.id);
+      if (e.key === 'ArrowRight' && idx < activeSong.slides.length - 1) {
+        e.preventDefault();
+        selectSlide(activeSong.slides[idx + 1].id);
+      } else if (e.key === 'ArrowLeft' && idx > 0) {
+        e.preventDefault();
+        selectSlide(activeSong.slides[idx - 1].id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSong, activeSlide?.id, selectSlide]);
+
+  const handleOpenExport = () => {
+    if (window.innerWidth < 1024) {
+      setActiveMobileTab('export');
+    } else {
+      setExportModalOpen(true);
+    }
+  };
+
+  const renderCenterEditor = () => (
+    <div className="space-y-4">
+      {/* Sub-navigation: Lyrics | Colors | Backgrounds | Layout */}
+      <div
+        role="tablist"
+        aria-label="Editor sections"
+        className="grid grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 dark:border-slate-800 dark:bg-slate-900/90"
+      >
+        {EDITOR_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = activeDesktopTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveDesktopTab(tab.id)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition ${
+                active
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {activeDesktopTab === 'lyrics' &&
+        (activeSong ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+            <LyricsEditorPanel song={activeSong} />
+          </div>
+        ) : (
+          <PasteFirstEmpty />
+        ))}
+
+      {activeDesktopTab === 'colors' && <ColorsPanel activeSong={activeSong} />}
+
+      {activeDesktopTab === 'format' && <FormatPanel />}
+
+      {activeDesktopTab === 'backgrounds' && (
+        <BackgroundsPanel activeSong={activeSong} activeSlide={activeSlide} />
+      )}
+
+      {activeDesktopTab === 'layout' && <LayoutPanel />}
+    </div>
+  );
+
+  if (!hydrated) {
+    return (
+      <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex items-center justify-center p-6">
+        <div className="rounded-2xl border border-slate-200 bg-white px-6 py-5 text-center shadow dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-sm font-bold">Loading Lyric PPT Designer…</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Restoring your last youth service and backgrounds from offline storage.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <TopBar onOpenExport={handleOpenExport} />
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="mx-auto mt-3 max-w-[1600px] px-4"
+        >
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-700 dark:text-rose-200">
+            <span>{errorMessage}</span>
+            <button
+              type="button"
+              onClick={clearError}
+              aria-label="Dismiss error"
+              className="rounded-lg p-1 hover:bg-rose-500/20"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Responsive Workspace: 3-panel desktop, tabbed mobile */}
+      <main className="mx-auto max-w-[1600px] px-4 pt-4 pb-24 lg:pb-8">
+        {/* Desktop 3-column layout */}
+        <div className="hidden lg:grid lg:grid-cols-[290px_minmax(0,1fr)_460px] xl:grid-cols-[310px_minmax(0,1fr)_520px] lg:items-start lg:gap-5">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
+            <SetlistPanel />
+          </div>
+
+          <div className="min-w-0">{renderCenterEditor()}</div>
+
+          <div className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+            <SlidePreviewStage
+              song={activeSong}
+              songIndex={resolvedSongIndex}
+              slide={activeSlide}
+            />
+            <SlideStrip song={activeSong} selectedSlide={activeSlide} />
+          </div>
+        </div>
+
+        {/* Mobile / Tablet Single-Pane View */}
+        <div className="lg:hidden space-y-4">
+          {activeMobileTab === 'songs' && (
+            <SetlistPanel onSongChosen={() => setActiveMobileTab('edit')} />
+          )}
+
+          {activeMobileTab === 'edit' && renderCenterEditor()}
+
+          {activeMobileTab === 'preview' && (
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900/90">
+              <SlidePreviewStage
+                song={activeSong}
+                songIndex={resolvedSongIndex}
+                slide={activeSlide}
+              />
+              <SlideStrip song={activeSong} selectedSlide={activeSlide} />
+            </div>
+          )}
+
+          {activeMobileTab === 'export' && <ExportPanel />}
+        </div>
+      </main>
+
+      {/* Desktop Export Modal */}
+      {exportModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Export PowerPoint"
+          className="fixed inset-0 z-50 hidden lg:flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-lg">
+            <ExportPanel onClose={() => setExportModalOpen(false)} />
+          </div>
+        </div>
+      )}
+
+      <MobileBottomNav />
+    </div>
+  );
+}

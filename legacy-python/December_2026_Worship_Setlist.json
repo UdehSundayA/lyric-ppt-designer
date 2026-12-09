@@ -1,0 +1,322 @@
+{
+  "schema_version": 1,
+  "service_date": "December 2026",
+  "font": "Aloevera",
+  "theme": {
+    "title": {
+      "fill_color": "FFF3B0",
+      "gradient": {
+        "color1": "FFF3B0",
+        "color2": "FFB300",
+        "angle": 90
+      },
+      "outline": null,
+      "glow": null,
+      "shadow": {
+        "color": "000000",
+        "blur_pt": 8,
+        "distance_pt": 3,
+        "angle_deg": 45,
+        "opacity": 70
+      },
+      "bold": true,
+      "italic": false,
+      "all_caps": false,
+      "letter_spacing_pt": 0.0
+    },
+    "body": {
+      "fill_color": "FFFFFF",
+      "gradient": null,
+      "outline": null,
+      "glow": null,
+      "shadow": {
+        "color": "000000",
+        "blur_pt": 8,
+        "distance_pt": 3,
+        "angle_deg": 45,
+        "opacity": 75
+      },
+      "bold": false,
+      "italic": false,
+      "all_caps": false,
+      "letter_spacing_pt": 0.0
+    },
+    "cue": {
+      "fill_color": "FFD700",
+      "gradient": null,
+      "outline": null,
+      "glow": null,
+      "shadow": {
+        "color": "000000",
+        "blur_pt": 5,
+        "distance_pt": 2,
+        "angle_deg": 45,
+        "opacity": 65
+      },
+      "bold": false,
+      "italic": true,
+      "all_caps": false,
+      "letter_spacing_pt": 0.0
+    },
+    "panel": {
+      "shape": "none",
+      "fill_color": "000000",
+      "opacity": 45,
+      "border": null,
+      "corner_radius": 0.12,
+      "padding_in": 0.3
+    },
+    "accent_line": {
+      "enabled": true,
+      "color": "FFD700",
+      "width_pt": 2.5,
+      "length_in": 2.4,
+      "under": "title"
+    }
+  },
+  "lines_per_slide": 2,
+  "overflow_mode": "auto_scale",
+  "songs": [
+    {
+      "id": "dec2026-01",
+      "title": "Lord, I Lift Your Name on High",
+      "category": "Praises",
+      "lyrics": "[Verse]\nLord, I lift Your name on high\n\nLord, I love to sing Your praises\n\nI'm so glad You're in my life\n\nI'm so glad You came to save us\n\n[Chorus]\nYou came from heaven to earth\nTo show the way\n\nFrom the earth to the cross\nMy debt to pay\n\nFrom the cross to the grave\nFrom the grave to the sky\n\nLord, I lift Your name on high",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "crimson_cross"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-02",
+      "title": "Adonai",
+      "category": "Worship",
+      "lyrics": "[Chorus]\nCasting crowns\nLifting hands\n\nBowing hearts\nIs all we've come to do\n\nAdonai, Adonai, Adonai\nYou reign on high\n\nWe will rise, in Your name\nAdonai, You reign on high",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "festive_gold"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-03",
+      "title": "Excess Love",
+      "category": "Praises",
+      "lyrics": "[Chorus]\nJesus, You love me too much, oh\n\nToo much, oh, too much, oh, excess love, oh\n\nJesus, You love me too much, oh\n\nToo much, oh, too much, oh, excess love, oh\n\nJesus, You love me too much, oh\n\nToo much, oh, too much, oh, excess love, oh\n\nJesus, You love me too much, oh\n\nToo much, oh, too much, oh, excess love, oh",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "royal_violet"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-04",
+      "title": "Hallelujah (You Have Won the Victory)",
+      "category": "Praises",
+      "lyrics": "[Chorus]\nHallelujah\nYou have won the victory\n\nHallelujah\nYou have won it all for me\n\nDeath could not hold You down\nYou are the risen King\n\nSeated in majesty\nYou are the risen King",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "ocean_glory"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-05",
+      "title": "You Are Everything",
+      "category": "Worship",
+      "lyrics": "[Reprise]\nYou are the first, the last, beginning and the end\n\nIn You I live and move and have my being\n\nYou hold my life, my world, my future all in Your hands\n\nAnd You knew my name before time began\n\nThere is absolutely nothing You can't do\n\nAbsolutely nothing compares to You\n\nI just want to be more like You\n\nI surrender all, make me more like You\n\nYou make all things new, Your love pure and true\n\nNothing else will do, I'm in love with You\n\n[Chorus]\nYou are everything (You are everything)\n\nEverything is You (Everything is You)\n\nYou are everything (You are everything)\n\nEverything is You (Everything is You)\n\n[Vamp]\nEverybody, shout now!\nOh, oh, oh, oh, oh-oh\nOh, oh, oh, oh-oh\n\nOh, oh, oh, oh-oh\nOh, oh, oh, oh, oh",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "festive_gold"
+      },
+      "style_override": null,
+      "lines_per_slide": 3,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-06",
+      "title": "Judah",
+      "category": "Praises",
+      "lyrics": "[Intro]\nJudah, Judah, Judah\nHey\n\nJudah, Judah, Judah\nHey\n\nJudah, Judah, Judah\nHey\n\n[Verse]\nI won't have to fight\nI won't lift a sword\n\nThe battle formation is the mystery of praise\n\n[Chorus]\nI go with my Judah\nI will never look back\n\nThe battle is the Lord's\nThe victory is mine\n\nI go with my Judah\nI will never look back\n\nThe battle is the Lord's\nThe victory is mine",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "ocean_glory"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-07",
+      "title": "Amioluwa / I Am Not Alone",
+      "category": "Praises",
+      "lyrics": "[Chorus]\nAmioluwa, o mbe lori mi o\n(The mark of God is upon my head)\n\nAmioluwa, o mbe lara mi\n(The mark of God is on my body) (Repeat)\n\nI am not alone, I am not alone!\n\nGod is with me, God is for me (Repeat)",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "ocean_glory"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-08",
+      "title": "Eje Jesu (Blood of Jesus)",
+      "category": "Praises",
+      "lyrics": "[Chorus]\nEje Jesu! Eje Jesu!\n(Blood of Jesus! The blood of Jesus!)\n\nEje Jesu! Eje Jesu!\n(Blood of Jesus! The blood of Jesus!)\n\nAmioluwa\n(The mark of God)\n\nO mbe lara mi\n(Is on my body) (Repeat)",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "crimson_cross"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-09",
+      "title": "Hosanna in the Highest",
+      "category": "Worship",
+      "lyrics": "[Chorus]\nHosanna in the highest\nLet our King be lifted up, hosanna\n\nHosanna in the highest\nLet our King be lifted up, hosanna\n\nJesus, You be lifted higher, higher\n\nJesus, You be lifted higher, higher",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "warm_amber"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-10",
+      "title": "What a Beautiful Name",
+      "category": "Worship",
+      "lyrics": "[Bridge]\nDeath could not hold You\nThe veil tore before You\n\nYou silence the boast of sin and grave\n\nThe heavens are roaring\nThe praise of Your glory\nFor You are raised to life again\n\nYou have no rival\nYou have no equal\nNow and forever, God, You reign\n\nYours is the kingdom\nYours is the glory\n\nYours is the Name above all names",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "crimson_cross"
+      },
+      "style_override": null,
+      "lines_per_slide": 3,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-11",
+      "title": "We Lift You High (Yahweh)",
+      "category": "Worship",
+      "lyrics": "[Chorus]\nWe lift You high\nYahweh, Yahweh\n\nWe lift You high\nYahweh, Yahweh",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "royal_violet"
+      },
+      "style_override": null,
+      "lines_per_slide": 2,
+      "overflow_mode": null
+    },
+    {
+      "id": "dec2026-12",
+      "title": "Yahweh, Rapha, Elohim",
+      "category": "Worship",
+      "lyrics": "[Chorus]\nYahweh, Rapha, Elohim\nShaddai, Jireh, Adonai\nWe glorify Your name\n\nYahweh, Rapha, Elohim\nShaddai, Jireh, Adonai\nWe glorify Your name",
+      "font_override": null,
+      "background": {
+        "mode": "auto",
+        "path": null,
+        "fit": "fill",
+        "dim_pct": 30,
+        "color": "000000",
+        "palette": "warm_amber"
+      },
+      "style_override": null,
+      "lines_per_slide": 3,
+      "overflow_mode": null
+    }
+  ],
+  "category_backgrounds": {},
+  "cover": {
+    "header": "HOUSE ON THE ROCK: THE REFUGE • ABUJA | EDGE & SALT CHURCH (the teen arm)",
+    "kicker": "DECEMBER 2026 • THEME OF THE MONTH",
+    "title_lines": [
+      "JESUS CHRIST",
+      "OUR KING & HOPE",
+      "FOR THE FUTURE"
+    ],
+    "scripture_label": "SCRIPTURAL TEXT",
+    "scripture_lines": [
+      "ISAIAH 9:6 | MATTHEW 1:23",
+      "LUKE 2:10-11 | HEBREWS 13:8"
+    ],
+    "footer": "BOOK OF THE MONTH: The Grumbler's Guide to Giving Thanks - Dustin Crowe",
+    "background": {
+      "mode": "auto",
+      "path": null,
+      "fit": "fill",
+      "dim_pct": 15,
+      "color": "000000",
+      "palette": "royal_night"
+    }
+  },
+  "show_title_slides": true
+}
